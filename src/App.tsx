@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { INITIAL_LEADS } from './data/initialLeads';
-import { StudentLead, LeadStatus, KPIStatus, CallLogItem, ActivityItem, AssignmentHistory, Partner, TeamMember } from './types';
+import { StudentLead, LeadStatus, KPIStatus, CallLogItem, ActivityItem, AssignmentHistory, Partner, TeamMember, CrossSellProduct, PartnerEditRequest } from './types';
 import { PartnerMaster } from './types/partner';
 import { Header } from './components/Header';
 import { RmDashboard } from './components/RmDashboard';
@@ -8,6 +8,7 @@ import { MonetizationCenter, MonetizationSection } from './components/Monetizati
 import { TeamLeadDashboard } from './components/TeamLeadDashboard';
 import { HeadDashboard } from './components/HeadDashboard';
 import { BdeDashboard } from './components/BdeDashboard';
+import { BdeWorkspace, BdeSection } from './components/BdeWorkspace';
 import { ManagerDashboard } from './components/ManagerDashboard';
 import { AcquisitionCenter } from './components/AcquisitionCenter';
 import { AcquisitionSection } from './components/QualificationDashboard';
@@ -954,10 +955,79 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
 ];
 
+
+// Add realistic optional partner data so every mock partner exercises the detail view.
+const withMockPartnerDetails = (partners: Partner[]): Partner[] => {
+  const restrictionSets: CrossSellProduct[][] = [
+    ['Visa Consulting', 'Forex Card'],
+    ['Accommodation'],
+    ['USA Credit Card', 'Money Transfer'],
+    [],
+  ];
+  const countrySets = [
+    [{ country: 'USA', studentsPerYear: 120 }, { country: 'Canada', studentsPerYear: 80 }],
+    [{ country: 'UK', studentsPerYear: 95 }, { country: 'Australia', studentsPerYear: 55 }],
+    [{ country: 'Germany', studentsPerYear: 70 }, { country: 'Ireland', studentsPerYear: 35 }],
+  ];
+
+  return partners.map((partner, index) => {
+    const restrictedProducts = restrictionSets[index % restrictionSets.length];
+    const restrictionStatus = restrictedProducts.length === 0
+      ? 'None'
+      : index % 3 === 0
+      ? 'Pending Head Approval'
+      : 'Approved';
+    const submittedAt = new Date(Date.now() - (index + 2) * 24 * 60 * 60 * 1000).toISOString();
+    const registeredAddress = partner.registeredAddress;
+
+    return {
+      ...partner,
+      operatingAddress: partner.operatingAddress || {
+        ...registeredAddress,
+        addressLine1: `${registeredAddress.addressLine1} — Operating Office`,
+      },
+      countryPotential: partner.countryPotential || countrySets[index % countrySets.length],
+      productRestrictions: partner.productRestrictions || {
+        restrictedProducts,
+        status: restrictionStatus,
+        submittedBy: partner.bdeName || partner.bdeUserId,
+        submittedAt,
+        ...(restrictionStatus === 'Approved'
+          ? {
+              approvedBy: 'Head User',
+              approvedAt: new Date(Date.now() - (index + 1) * 24 * 60 * 60 * 1000).toISOString(),
+            }
+          : {}),
+      },
+      ownershipHistory: partner.ownershipHistory || [{
+        id: `owner-${partner.id}`,
+        newOwner: partner.bdeName || partner.bdeUserId,
+        changedBy: 'System',
+        changedAt: partner.createdAt,
+        reason: 'Initial partner assignment',
+      }],
+      activityHistory: partner.activityHistory || [{
+        id: `activity-${partner.id}`,
+        type: 'created',
+        title: 'Partner created',
+        description: 'Partner record created in the mock partner master.',
+        actor: partner.bdeName || partner.bdeUserId,
+        timestamp: partner.createdAt,
+      }],
+      documents: partner.documents.map((document) => ({
+        ...document,
+        status: document.status || (index % 3 === 0 ? 'Pending' : 'Approved'),
+      })),
+    };
+  });
+};
+
+const MOCK_PARTNERS = withMockPartnerDetails(DUMMY_PENDING_PARTNERS);
+
 // Stamp a partner code + BDE code onto every lead (round-robin across the dummy
 // Active partners) so each partner's Leads tab shows data. Leads that already
 // carry a partnerCode keep it.
-const PARTNER_CODE_POOL = DUMMY_PENDING_PARTNERS
+const PARTNER_CODE_POOL = MOCK_PARTNERS
   .filter((p) => p.status === 'Active')
   .map((p) => ({ partnerCode: p.partnerCode, bdeCode: p.bdeName || p.bdeUserId }));
 
@@ -970,15 +1040,61 @@ function withPartnerAttribution(leads: StudentLead[]): StudentLead[] {
   });
 }
 
+const toPartnerMasterForEdit = (partner: Partner): PartnerMaster => ({
+  id: partner.id,
+  partnerCode: partner.partnerCode,
+  status: partner.status === 'Active' ? 'Active' : partner.status === 'Review Required' ? 'Review Required' : partner.status === 'Draft' ? 'Draft' : 'Pending Head Approval',
+  legalBusinessName: partner.businessName,
+  partnerType: partner.partnerType,
+  partnerScale: (partner as Partner & { partnerScale?: PartnerMaster['partnerScale'] }).partnerScale || 'Single Branch',
+  partnerCountry: (partner as Partner & { partnerCountry?: string }).partnerCountry || 'IND',
+  partnerUserType: (partner as Partner & { partnerUserType?: string }).partnerUserType || 'ST',
+  panNumber: partner.panNumber || partner.pan || '',
+  cin: partner.cin,
+  gstNumber: partner.gstNumber || partner.gst,
+  ownerName: partner.ownerName,
+  ownerEmail: partner.ownerEmail,
+  ownerPhone: partner.ownerPhone,
+  contactSameAsOwner: false,
+  contacts: [{ name: partner.contactPersonName, designation: 'Primary Contact', email: partner.contactPersonEmail, phone: partner.contactPersonPhone }],
+  officeType: partner.officeType || 'Head Office',
+  parentPartnerId: partner.parentPartnerId,
+  registeredAddress: {
+    addressLine1: partner.registeredAddress.addressLine1,
+    addressLine2: partner.registeredAddress.addressLine2,
+    city: partner.registeredAddress.city,
+    state: partner.registeredAddress.state,
+    pincode: partner.registeredAddress.pincode,
+    country: partner.registeredAddress.country,
+  },
+  addressType: partner.officeType || 'Head Office',
+  operatingSameAsRegistered: !partner.operatingAddress,
+  operatingAddress: partner.operatingAddress ? {
+    addressLine1: partner.operatingAddress.addressLine1,
+    addressLine2: partner.operatingAddress.addressLine2,
+    city: partner.operatingAddress.city,
+    state: partner.operatingAddress.state,
+    pincode: partner.operatingAddress.pincode,
+    country: partner.operatingAddress.country,
+  } : undefined,
+  bdOwnerId: partner.bdeUserId,
+  bdOwnerName: partner.bdeName || partner.bdeUserId,
+  countryPotential: partner.countryPotential || [],
+  productRestrictions: partner.productRestrictions,
+  createdAt: partner.createdAt,
+  updatedAt: new Date().toISOString(),
+});
+
 export default function App() {
   const [leads, setLeads] = useState<StudentLead[]>(withPartnerAttribution(INITIAL_LEADS));
-  const [partners, setPartners] = useState<Partner[]>(DUMMY_PENDING_PARTNERS);
+  const [partners, setPartners] = useState<Partner[]>(MOCK_PARTNERS);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([...DUMMY_ACTIVE_TEAM, ...DUMMY_PENDING_TEAM_MEMBERS]);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'leads_list' | 'detail' | 'education_loan' | 'education_loan_journey' | 'team_management' | 'partner_management' | 'partner_form' | 'team_member_detail' | 'partner_detail'>('dashboard' as any);
   const [lastDashboardView, setLastDashboardView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'partner_management'>('dashboard' as any);
   const [monetizationSection, setMonetizationSection] = useState<MonetizationSection>('dashboard');
   const [acquisitionSection, setAcquisitionSection] = useState<AcquisitionSection>('dashboard');
+  const [bdeSection, setBdeSection] = useState<BdeSection>('dashboard');
   const [selectedEducationLoanApplicationId, setSelectedEducationLoanApplicationId] = useState<string | null>(null);
   const [selectedLoanProductFlow, setSelectedLoanProductFlow] = useState<any>(null);
   const [selectedTeamMemberId, setSelectedTeamMemberId] = useState<string | null>(null);
@@ -1051,7 +1167,7 @@ export default function App() {
   const handleSelectLead = (lead?: StudentLead) => {
     if (!lead || !lead.id) return;
     setSelectedLeadId(lead.id);
-    if (currentView === 'dashboard' || currentView === 'monetization' || currentView === 'qualification') {
+    if (currentView === 'dashboard' || currentView === 'monetization' || currentView === 'qualification' || currentView === 'bde') {
       setLastDashboardView(currentView);
     }
     setCurrentView('detail');
@@ -1529,6 +1645,9 @@ export default function App() {
             onSelectLead={handleSelectLead}
             onClaimLead={handleClaimLead}
             onReleaseLead={handleReleaseLead}
+            onMarkSignup={handleMarkSignup}
+            onUpdateLead={handleUpdateLead}
+            onOpenEducationLoan={handleOpenEducationLoan}
             onOpenNewLead={() => setIsChoiceModalOpen(true)}
             onOpenBulkUpload={() => setIsBulkUploadOpen(true)}
             onViewAllLeads={handleNavigateToAllLeads}
@@ -1566,12 +1685,23 @@ export default function App() {
             onViewPartnerManagement={() => setCurrentView('partner_management')}
           />
         ) : currentView === 'bde' ? (
-          /* BDE Dashboard - Partner Onboarding */
-          <BdeDashboard
+          /* BDE Workspace - partner network and read-only lead progress */
+          <BdeWorkspace
             leads={leads}
             partners={partners}
+            bdeUserId="bde_001"
+            bdeName="BDE User"
+            activeSection={bdeSection}
+            onSectionChange={setBdeSection}
             onSelectLead={handleSelectLead}
-            onCreateNewPartner={() => setIsOnboardPartnerOpen(true)}
+            onSelectPartner={(partner) => {
+              setSelectedPartnerId(partner.id);
+              setCurrentView('partner_detail');
+            }}
+            onOpenNewPartner={() => {
+              setEditingPartner(null);
+              setCurrentView('partner_form' as any);
+            }}
           />
         ) : currentView === 'qualification' ? (
           /* Qualification Center - qualification workspace */
@@ -1584,6 +1714,7 @@ export default function App() {
             onClaimLead={handleClaimLead}
             onReleaseLead={handleReleaseLead}
             onMarkSignup={handleMarkSignup}
+            onOpenNewLead={() => setIsChoiceModalOpen(true)}
           />
         ) : currentView === 'manager' ? (
           /* Manager Dashboard - Location-level rollup */
@@ -1701,19 +1832,38 @@ export default function App() {
               setCurrentView('partner_form' as any);
             }}
             onApprovePartner={(partnerId) => {
+              const now = new Date().toISOString();
               setPartners(prev =>
                 prev.map(p =>
                   p.id === partnerId
-                    ? { ...p, headApprovedAt: new Date().toISOString(), headApprovedBy: 'Head', status: 'Active' }
+                    ? {
+                        ...p,
+                        headApprovedAt: now,
+                        headApprovedBy: 'Head',
+                        status: 'Active',
+                        activityHistory: [
+                          ...(p.activityHistory || []),
+                          { id: `activity-${partnerId}-${now}`, type: 'approved', title: 'Partner approved', description: 'Partner onboarding approved by Head.', actor: 'Head User', timestamp: now },
+                        ],
+                      }
                     : p
                 )
               );
             }}
             onRejectPartner={(partnerId, reason) => {
+              const now = new Date().toISOString();
               setPartners(prev =>
                 prev.map(p =>
                   p.id === partnerId
-                    ? { ...p, headRejectionReason: reason, status: 'Rejected by Head' }
+                    ? {
+                        ...p,
+                        headRejectionReason: reason,
+                        status: 'Rejected by Head',
+                        activityHistory: [
+                          ...(p.activityHistory || []),
+                          { id: `activity-${partnerId}-${now}`, type: 'rejected', title: 'Partner rejected', description: reason, actor: 'Head User', timestamp: now },
+                        ],
+                      }
                     : p
                 )
               );
@@ -1810,6 +1960,68 @@ export default function App() {
                 return;
               }
 
+              if (existingPartnerId && currentRole === 'bde') {
+                const now = new Date().toISOString();
+                const existing = partners.find((partner) => partner.id === existingPartnerId);
+                if (existing) {
+                  const contact = master.contactSameAsOwner
+                    ? { name: master.ownerName, email: master.ownerEmail, phone: master.ownerPhone }
+                    : master.contacts[0] || { name: '', email: '', phone: '' };
+                  const changes: Partial<Partner> = {
+                    businessName: master.legalBusinessName,
+                    partnerType: master.partnerType,
+                    pan: master.panNumber,
+                    panNumber: master.panNumber,
+                    cin: master.cin,
+                    gstNumber: master.gstNumber,
+                    ownerName: master.ownerName,
+                    ownerEmail: master.ownerEmail,
+                    ownerPhone: master.ownerPhone,
+                    contactPersonName: contact.name,
+                    contactPersonEmail: contact.email,
+                    contactPersonPhone: contact.phone,
+                    registeredAddress: { ...master.registeredAddress, street: master.registeredAddress.addressLine1 },
+                    operatingAddress: master.operatingAddress ? { ...master.operatingAddress, street: master.operatingAddress.addressLine1 } : undefined,
+                    countryPotential: master.countryPotential,
+                    productRestrictions: master.productRestrictions,
+                    eligibleProducts: commissions.map((commission) => commission.product),
+                    commissions: commissions.map((commission) => ({
+                      product: commission.product,
+                      type: commission.commissionType === 'Percentage' ? 'Percentage' : 'Fixed',
+                      value: commission.tiers[0]?.commissionValue || 0,
+                    })),
+                  };
+                  const request: PartnerEditRequest = {
+                    id: `edit-request-${existingPartnerId}-${now}`,
+                    status: 'Pending',
+                    requestedBy: 'BDE User',
+                    requestedAt: now,
+                    changes,
+                  };
+                  setPartners((previous) => previous.map((partner) => partner.id === existingPartnerId
+                    ? {
+                        ...partner,
+                        pendingEditRequest: request,
+                        editRequests: [...(partner.editRequests || []), request],
+                        activityHistory: [
+                          ...(partner.activityHistory || []),
+                          {
+                            id: `activity-${existingPartnerId}-${now}`,
+                            type: 'edit_requested',
+                            title: 'Partner edit requested',
+                            description: 'BDE submitted partner changes for approval.',
+                            actor: 'BDE User',
+                            timestamp: now,
+                          },
+                        ],
+                      }
+                    : partner));
+                }
+                setEditingPartner(null);
+                setCurrentView('bde');
+                return;
+              }
+
               if (existingPartnerId) {
                 const result = submit
                   ? partnersDb.submitPartner(existingPartnerId, 'BD')
@@ -1851,7 +2063,56 @@ export default function App() {
             <PartnerDetailView
               partner={partners.find(p => p.id === selectedPartnerId)!}
               partnerLeads={leads.filter(l => l.partnerCode === partners.find(p => p.id === selectedPartnerId)?.partnerCode)}
-              onBack={() => setCurrentView('partner_management')}
+              onBack={() => setCurrentView(currentRole === 'bde' ? 'bde' : 'partner_management')}
+              readOnly={currentRole === 'bde'}
+              onRequestEdit={(partner) => {
+                setEditingPartner(toPartnerMasterForEdit(partner));
+                setCurrentView('partner_form' as any);
+              }}
+              onApproveEditRequest={(partnerId) => {
+                const now = new Date().toISOString();
+                setPartners((previous) => previous.map((partner) => {
+                  if (partner.id !== partnerId || !partner.pendingEditRequest) return partner;
+                  const request = partner.pendingEditRequest;
+                  return {
+                    ...partner,
+                    ...request.changes,
+                    pendingEditRequest: undefined,
+                    editRequests: (partner.editRequests || []).map((item) => item.id === request.id ? { ...item, status: 'Approved' as const, reviewedBy: 'Head User', reviewedAt: now } : item),
+                    activityHistory: [
+                      ...(partner.activityHistory || []),
+                      { id: `activity-${partnerId}-${now}`, type: 'approved', title: 'Partner edit approved', description: 'Approved BDE changes are now active.', actor: 'Head User', timestamp: now },
+                    ],
+                  };
+                }));
+              }}
+              onRejectEditRequest={(partnerId, comment) => {
+                const now = new Date().toISOString();
+                setPartners((previous) => previous.map((partner) => {
+                  if (partner.id !== partnerId || !partner.pendingEditRequest) return partner;
+                  const request = partner.pendingEditRequest;
+                  return {
+                    ...partner,
+                    pendingEditRequest: undefined,
+                    editRequests: (partner.editRequests || []).map((item) => item.id === request.id ? { ...item, status: 'Rejected' as const, reviewedBy: 'Head User', reviewedAt: now, comment } : item),
+                    activityHistory: [
+                      ...(partner.activityHistory || []),
+                      { id: `activity-${partnerId}-${now}`, type: 'rejected', title: 'Partner edit rejected', description: comment, actor: 'Head User', timestamp: now },
+                    ],
+                  };
+                }));
+              }}
+              onReviewDocument={(partnerId, fileName, decision) => {
+                const now = new Date().toISOString();
+                setPartners((previous) => previous.map((partner) => partner.id === partnerId ? {
+                  ...partner,
+                  documents: partner.documents.map((document) => document.fileName === fileName ? { ...document, status: decision === 'approve' ? 'Approved' : 'Rejected', reviewedBy: 'Head User', reviewedAt: now, rejectionReason: decision === 'reject' ? 'Document rejected for mock review.' : undefined } : document),
+                  activityHistory: [
+                    ...(partner.activityHistory || []),
+                    { id: `activity-${partnerId}-${now}`, type: 'document_review', title: `Document ${decision === 'approve' ? 'approved' : 'rejected'}`, description: `${fileName} was reviewed.`, actor: 'Head User', timestamp: now },
+                  ],
+                } : partner));
+              }}
               onEdit={(partner) => {
                 setEditingPartner(partner as unknown as PartnerMaster);
                 setCurrentView('partner_form' as any);
@@ -1880,12 +2141,38 @@ export default function App() {
                 { id: 'bde_003', name: 'BDE User 3' },
               ]}
               onReassignBd={(partnerId, bdId, bdName) => {
+                const now = new Date().toISOString();
                 setPartners(prev =>
-                  prev.map(p =>
-                    p.id === partnerId
-                      ? { ...p, bdeUserId: bdId, bdeName: bdName }
-                      : p
-                  )
+                  prev.map(p => {
+                    if (p.id !== partnerId) return p;
+                    return {
+                      ...p,
+                      bdeUserId: bdId,
+                      bdeName: bdName,
+                      ownershipHistory: [
+                        ...(p.ownershipHistory || []),
+                        {
+                          id: `owner-${partnerId}-${now}`,
+                          previousOwner: p.bdeName || p.bdeUserId,
+                          newOwner: bdName,
+                          changedBy: currentRole === 'head' ? 'Head User' : 'Manager Virendra',
+                          changedAt: now,
+                          reason: 'Partner reassigned',
+                        },
+                      ],
+                      activityHistory: [
+                        ...(p.activityHistory || []),
+                        {
+                          id: `activity-${partnerId}-${now}`,
+                          type: 'reassigned',
+                          title: 'Partner reassigned',
+                          description: `Owner changed from ${p.bdeName || p.bdeUserId} to ${bdName}.`,
+                          actor: currentRole === 'head' ? 'Head User' : 'Manager Virendra',
+                          timestamp: now,
+                        },
+                      ],
+                    };
+                  })
                 );
               }}
               onEditCommissions={(partner) => {
@@ -1996,6 +2283,7 @@ export default function App() {
               lead={currentLead}
               onBack={handleBackToDashboard}
               onUpdateLead={handleUpdateLead}
+              readOnly={currentRole === 'bde'}
               onOpenEducationLoan={handleOpenEducationLoan}
             />
           )

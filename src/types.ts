@@ -426,6 +426,10 @@ export interface PartnerDocument {
   fileUrl: string;
   uploadedAt: string;
   uploadedBy: string;
+  status?: 'Pending' | 'Uploaded' | 'Approved' | 'Rejected';
+  reviewedBy?: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
 }
 
 export interface PartnerApprovalAction {
@@ -486,6 +490,35 @@ export interface CommissionChangeRequest {
   requestedBy: string;
   requestedByRole: 'BDE' | 'TL';
   requestedAt: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  comment?: string;
+}
+
+export interface PartnerOwnershipHistory {
+  id: string;
+  previousOwner?: string;
+  newOwner: string;
+  changedBy: string;
+  changedAt: string;
+  reason?: string;
+}
+
+export interface PartnerActivity {
+  id: string;
+  type: 'created' | 'updated' | 'submitted' | 'approved' | 'rejected' | 'reassigned' | 'document_review' | 'edit_requested';
+  title: string;
+  description?: string;
+  actor: string;
+  timestamp: string;
+}
+
+export interface PartnerEditRequest {
+  id: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  requestedBy: string;
+  requestedAt: string;
+  changes: Partial<Partner>;
   reviewedBy?: string;
   reviewedAt?: string;
   comment?: string;
@@ -562,6 +595,10 @@ export interface Partner {
   
   // Approval Workflow
   approvalHistory: PartnerApprovalAction[];
+  ownershipHistory?: PartnerOwnershipHistory[];
+  activityHistory?: PartnerActivity[];
+  editRequests?: PartnerEditRequest[];
+  pendingEditRequest?: PartnerEditRequest;
   
   // Approval Details
   managerApprovedAt?: string;

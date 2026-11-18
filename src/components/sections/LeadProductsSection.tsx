@@ -98,12 +98,6 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-gradient-to-r from-amber-50 to-slate-50 rounded-xl border border-amber-200 p-4">
-        <p className="text-xs text-amber-700 font-semibold">
-          🎯 Product Opportunities - Identify and pursue relevant products for each lead
-        </p>
-      </div>
-
       {/* Summary */}
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-white rounded-xl border border-slate-200 p-3 shadow-xs text-center">
@@ -295,13 +289,6 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
             );
           })
         )}
-      </div>
-
-      {/* Info Banner */}
-      <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-        <p className="text-xs text-blue-700 font-semibold">
-          ℹ️ Products are independent of lead status. A lead can be Closed but still have In Progress or Completed products.
-        </p>
       </div>
     </div>
   );

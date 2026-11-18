@@ -41,6 +41,128 @@ const normalizeLeadClaimOwnership = (lead: StudentLead): StudentLead => ({
   productOpportunities: lead.productOpportunities.map(({ productOwner: _productOwner, ...opportunity }) => opportunity),
 });
 
+const SAMPLE_DESTINATIONS = ['USA', 'Canada', 'UK', 'Australia', 'Germany', 'Ireland'];
+const SAMPLE_COURSES = ['M.S. in Computer Science', 'M.B.A. in Business Analytics', 'M.S. in Data Science', 'M.Eng. in Mechanical Engineering', 'M.S. in Information Systems'];
+const SAMPLE_UNIVERSITIES: Record<string, string[]> = {
+  USA: ['University of California, Berkeley', 'Northeastern University'],
+  Canada: ['University of Toronto', 'University of Waterloo'],
+  UK: ['University of Manchester', 'University of Birmingham'],
+  Australia: ['University of Melbourne', 'Monash University'],
+  Germany: ['Technical University of Munich', 'RWTH Aachen University'],
+  Ireland: ['Trinity College Dublin', 'University College Dublin'],
+};
+
+const hasText = (value?: string): boolean => Boolean(value && value.trim() && value.trim().toLowerCase() !== 'unknown');
+
+const fillAcademicBackground = (background: NonNullable<StudentLead['academicBackground']>, index: number): NonNullable<StudentLead['academicBackground']> => {
+  const year = 2018 + (index % 5);
+  return {
+    tenthGrade: {
+      ...background.tenthGrade,
+      board: background.tenthGrade.board || (index % 2 === 0 ? 'CBSE' : 'ICSE'),
+      schoolName: background.tenthGrade.schoolName || `${['Greenwood', 'St. Xavier', 'Delhi Public'][index % 3]} School`,
+      passingYear: background.tenthGrade.passingYear || String(year),
+      percentage: background.tenthGrade.percentage || `${78 + (index % 16)}%`,
+    },
+    twelfthGrade: {
+      ...background.twelfthGrade,
+      board: background.twelfthGrade.board || (index % 2 === 0 ? 'CBSE' : 'State Board'),
+      schoolName: background.twelfthGrade.schoolName || `${['Greenwood', 'St. Xavier', 'Delhi Public'][index % 3]} School`,
+      stream: background.twelfthGrade.stream || (index % 2 === 0 ? 'Science' : 'Commerce'),
+      passingYear: background.twelfthGrade.passingYear || String(year + 2),
+      percentage: background.twelfthGrade.percentage || `${76 + (index % 18)}%`,
+    },
+    undergraduate: {
+      ...background.undergraduate,
+      college: background.undergraduate.college || `${['Delhi University', 'Pune University', 'Anna University'][index % 3]}`,
+      degree: background.undergraduate.degree || (index % 2 === 0 ? 'B.Tech' : 'B.Com'),
+      specialisation: background.undergraduate.specialisation || (index % 2 === 0 ? 'Computer Science' : 'Finance'),
+      startYear: background.undergraduate.startYear || String(year + 2),
+      graduationYear: background.undergraduate.graduationYear || String(year + 6),
+      percentage: background.undergraduate.percentage || `${7.2 + (index % 12) / 10} CGPA`,
+    },
+    postgraduate: {
+      ...background.postgraduate,
+      college: background.postgraduate.college || (index % 3 === 0 ? 'Not applicable' : `${['NYU', 'University of Toronto', 'University of Melbourne'][index % 3]}`),
+      degree: background.postgraduate.degree || (index % 3 === 0 ? 'Not applicable' : 'M.S.'),
+      specialisation: background.postgraduate.specialisation || (index % 3 === 0 ? 'Not applicable' : 'Data Science'),
+      startYear: background.postgraduate.startYear || (index % 3 === 0 ? '' : String(year + 7)),
+      graduationYear: background.postgraduate.graduationYear || (index % 3 === 0 ? '' : String(year + 9)),
+      percentage: background.postgraduate.percentage || (index % 3 === 0 ? 'Not applicable' : '8.1 CGPA'),
+    },
+    workExperience: {
+      ...background.workExperience,
+      totalExperience: background.workExperience.totalExperience || (index % 2 === 0 ? '2 years' : '1 year'),
+      currentEmployer: background.workExperience.currentEmployer || `${['TCS', 'Deloitte', 'Infosys'][index % 3]}`,
+      role: background.workExperience.role || (index % 2 === 0 ? 'Software Engineer' : 'Business Analyst'),
+      details: background.workExperience.details || 'Worked on delivery, analysis, and cross-functional projects.',
+    },
+    tests: {
+      english: {
+        ...background.tests.english,
+        testName: background.tests.english.testName || 'IELTS',
+        score: background.tests.english.score || `${6.5 + (index % 3) * 0.5}`,
+        testDate: background.tests.english.testDate || `2025-0${(index % 8) + 1}-15`,
+      },
+      aptitude: {
+        ...background.tests.aptitude,
+        testName: background.tests.aptitude.testName || (index % 2 === 0 ? 'GRE' : 'Not taken'),
+        score: background.tests.aptitude.score || (index % 2 === 0 ? String(305 + (index % 15)) : 'Not taken'),
+        testDate: background.tests.aptitude.testDate || (index % 2 === 0 ? `2025-0${(index % 8) + 1}-20` : ''),
+      },
+    },
+    achievements: background.achievements || (index % 2 === 0 ? 'Academic scholarship and inter-college project finalist.' : 'Leadership experience through student and professional activities.'),
+  };
+};
+
+/** Fill incomplete demo records with coherent, deterministic sample data. */
+const enrichMockLeadDetails = (lead: StudentLead, index: number): StudentLead => {
+  const destinationCountry = hasText(lead.destinationCountry) ? lead.destinationCountry : SAMPLE_DESTINATIONS[index % SAMPLE_DESTINATIONS.length];
+  const universities = lead.universitiesOfInterest.length
+    ? lead.universitiesOfInterest
+    : SAMPLE_UNIVERSITIES[destinationCountry] || SAMPLE_UNIVERSITIES.USA;
+  const course = hasText(lead.course) ? lead.course : SAMPLE_COURSES[index % SAMPLE_COURSES.length];
+  const email = hasText(lead.email) ? lead.email : `${lead.studentName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@example.com`;
+  const activeProducts = Object.entries(lead.masterProducts || {})
+    .filter(([, active]) => active)
+    .map(([product]) => product as MasterProduct);
+  const fallbackProduct = activeProducts[0] || (index % 3 === 0 ? 'Education Loan' : index % 3 === 1 ? 'Bank Account' : 'Credit Card');
+  const masterProducts = { ...lead.masterProducts, [fallbackProduct]: true };
+  const productOpportunities = lead.productOpportunities.length
+    ? lead.productOpportunities
+    : [{
+        id: `mock-opp-${lead.id}`,
+        product: fallbackProduct,
+        status: index % 4 === 0 ? 'In Progress' as const : 'Interested' as const,
+        amount: fallbackProduct === 'Education Loan' ? '$50,000' : undefined,
+        partner: fallbackProduct === 'Education Loan' ? 'Avanse' : undefined,
+        details: `Initial ${fallbackProduct} opportunity identified from lead profile.`,
+        createdAt: lead.createdAt && !Number.isNaN(new Date(lead.createdAt).getTime()) ? lead.createdAt : new Date().toISOString(),
+      }];
+
+  return {
+    ...lead,
+    email,
+    destinationCountry,
+    finalCountry: hasText(lead.finalCountry) ? lead.finalCountry : destinationCountry,
+    universitiesOfInterest: universities,
+    finalUniversity: hasText(lead.finalUniversity) ? lead.finalUniversity : universities[0],
+    course,
+    intake: hasText(lead.intake) ? lead.intake : ['Fall 2026', 'Spring 2027', 'Fall 2027'][index % 3],
+    journeyStage: lead.journeyStage === 'Unknown' ? ['Counseling', 'Application', 'Admission Confirmed'][index % 3] as StudentLead['journeyStage'] : lead.journeyStage,
+    testsInterestedIn: lead.testsInterestedIn.length ? lead.testsInterestedIn : ['IELTS'],
+    fundingPlan: lead.fundingPlan === 'Unknown' ? (index % 3 === 0 ? 'Will Need Loan' : index % 3 === 1 ? 'Self Fund' : 'Unknown') : lead.fundingPlan,
+    educationLoan: lead.educationLoan || (fallbackProduct === 'Education Loan' ? 'Yes' : 'No'),
+    academicScore: lead.academicScore || `${72 + (index % 20)}%`,
+    coSignerIncome: lead.coSignerIncome || (fallbackProduct === 'Education Loan' ? `₹${8 + (index % 8)}L annually` : 'Not required'),
+    academicBackground: fillAcademicBackground(lead.academicBackground || defaultAcademicBackground(), index),
+    masterProducts,
+    productOpportunities,
+    nextCallAt: hasText(lead.nextCallAt) ? lead.nextCallAt : new Date(Date.now() + (index + 1) * 60 * 60 * 1000).toISOString(),
+    notes: lead.notes.length ? lead.notes : [`Sample lead profile for ${course} in ${destinationCountry}.`],
+  };
+};
+
 export const INITIAL_LEADS: StudentLead[] = [
   {
     id: 'L000199',
@@ -1208,4 +1330,4 @@ export const INITIAL_LEADS: StudentLead[] = [
     ],
     notes: ['Needs GIC certificate within 48 hours for SDS visa filing.']
   }
-].map(ensureAcademicBackground).map(normalizeLeadClaimOwnership);
+].map(ensureAcademicBackground).map(normalizeLeadClaimOwnership).map(enrichMockLeadDetails);

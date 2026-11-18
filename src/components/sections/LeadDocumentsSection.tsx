@@ -68,12 +68,6 @@ export const LeadDocumentsSection: React.FC<LeadDocumentsSectionProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-gradient-to-r from-blue-50 to-slate-50 rounded-xl border border-blue-200 p-4">
-        <p className="text-xs text-blue-700 font-semibold">
-          📁 Documents & Files - Central repository for all lead documents. Share with lenders/vendors without re-uploading.
-        </p>
-      </div>
-
       {/* Upload Section */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -218,12 +212,6 @@ export const LeadDocumentsSection: React.FC<LeadDocumentsSectionProps> = ({
         </div>
       </div>
 
-      {/* Info Banner */}
-      <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
-        <p className="text-xs text-indigo-700 font-semibold">
-          💡 One document, many uses: A student's Passport can be shared to Loan + Visa + eSIM + Travel products without re-uploading. Documents are stored centrally and linked to products as needed.
-        </p>
-      </div>
     </div>
   );
 };

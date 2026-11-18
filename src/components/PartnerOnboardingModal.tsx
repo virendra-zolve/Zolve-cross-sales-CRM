@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { X, Plus, Trash2, Upload, FileText } from 'lucide-react';
-import { MasterProduct } from '../types';
+import { Plus, Trash2, Upload, FileText, ChevronDown } from 'lucide-react';
+import { CROSS_SELL_PRODUCTS, CrossSellProduct, MasterProduct, PartnerProductRestrictions } from '../types';
 import {
   PartnerMaster,
   PartnerContact,
@@ -16,9 +16,13 @@ import {
 } from '../types/partner';
 import { COUNTRIES } from '../data/countries';
 import { USER_TYPES } from '../data/userTypes';
+import { validatePartnerMaster } from '../utils/partnerValidation';
 
 
-type MasterInput = Omit<PartnerMaster, 'id' | 'partnerCode' | 'status' | 'createdAt' | 'updatedAt'>;
+export type PartnerFormInput = Omit<PartnerMaster, 'id' | 'partnerCode' | 'status' | 'createdAt' | 'updatedAt'> & {
+  productRestrictions?: PartnerProductRestrictions;
+};
+type MasterInput = PartnerFormInput;
 
 interface CommissionDraft {
   product: MasterProduct;
@@ -43,14 +47,18 @@ export interface HeadOfficeOption {
   cin?: string;
 }
 
+type FormStep = 'details' | 'potential' | 'commissions' | 'restrictions' | 'documents';
+
 interface PartnerOnboardingModalProps {
-  isOpen: boolean;
+  isOpen?: boolean;
   onClose: () => void;
   bdOwnerId: string;
   bdOwnerName: string;
-  /** Existing Head Office partners a branch can be linked to. */
+  initialPartner?: PartnerMaster;
+  existingPartnerId?: string;
   headOffices?: HeadOfficeOption[];
-  onSubmit: (master: MasterInput, commissions: CommissionDraft[], documents: DocumentDraft[]) => void;
+  onSubmit: (master: MasterInput, commissions: CommissionDraft[], documents: DocumentDraft[], existingPartnerId?: string, submit?: boolean) => void;
+  onSaveSection?: (section: string, master: MasterInput, commissions: CommissionDraft[], documents: DocumentDraft[], existingPartnerId?: string) => void;
 }
 
 const PARTNER_TYPES: PartnerType[] = [
@@ -99,23 +107,78 @@ function blankMaster(bdOwnerId: string, bdOwnerName: string): MasterInput {
     bdOwnerId,
     bdOwnerName,
     countryPotential: [],
+    productRestrictions: { restrictedProducts: [], status: 'None' },
   };
 }
 
+function toFormMaster(partner: PartnerMaster, bdOwnerId: string, bdOwnerName: string): MasterInput {
+  return {
+    legalBusinessName: partner.legalBusinessName,
+    partnerType: partner.partnerType,
+    partnerScale: partner.partnerScale,
+    partnerCountry: partner.partnerCountry,
+    partnerUserType: partner.partnerUserType,
+    panNumber: partner.panNumber,
+    cin: partner.cin || '',
+    gstNumber: partner.gstNumber || '',
+    bankDetails: partner.bankDetails || { accountOwnerName: '', bankName: '', accountNumber: '', ifscCode: '', accountType: '' },
+    ownerName: partner.ownerName,
+    ownerEmail: partner.ownerEmail,
+    ownerPhone: partner.ownerPhone,
+    contactSameAsOwner: partner.contactSameAsOwner,
+    contacts: partner.contacts?.length ? partner.contacts : [{ name: '', designation: '', email: '', phone: '' }],
+    officeType: partner.officeType,
+    parentPartnerId: partner.parentPartnerId,
+    registeredAddress: partner.registeredAddress,
+    addressType: partner.addressType,
+    operatingSameAsRegistered: partner.operatingSameAsRegistered,
+    operatingAddress: partner.operatingAddress,
+    bdOwnerId: partner.bdOwnerId || bdOwnerId,
+    bdOwnerName: partner.bdOwnerName || bdOwnerName,
+    countryPotential: partner.countryPotential || [],
+    productRestrictions: partner.productRestrictions || { restrictedProducts: [], status: 'None' },
+  };
+}
 export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
-  isOpen,
   onClose,
   bdOwnerId,
   bdOwnerName,
+  initialPartner,
+  existingPartnerId,
   headOffices = [],
   onSubmit,
+  onSaveSection,
 }) => {
-  const [step, setStep] = useState<'details' | 'potential' | 'commissions' | 'documents'>('details');
-  const [master, setMaster] = useState<MasterInput>(blankMaster(bdOwnerId, bdOwnerName));
+  const [step, setStep] = useState<FormStep>('details');
+  const [master, setMaster] = useState<MasterInput>(() => initialPartner
+    ? toFormMaster(initialPartner, bdOwnerId, bdOwnerName)
+    : blankMaster(bdOwnerId, bdOwnerName));
   const [commissions, setCommissions] = useState<CommissionDraft[]>([]);
   const [documents, setDocuments] = useState<DocumentDraft[]>([]);
+  const [savedSections, setSavedSections] = useState<Record<string, boolean>>({});
+  const [restrictedProducts, setRestrictedProducts] = useState<CrossSellProduct[]>(() => initialPartner?.productRestrictions?.restrictedProducts || []);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
 
-  if (!isOpen) return null;
+  const handleSaveSection = (section: string) => {
+    onSaveSection?.(section, buildEffectiveMaster(), commissions, documents, existingPartnerId);
+    setSavedSections((prev) => ({ ...prev, [section]: true }));
+    window.setTimeout(() => setSavedSections((prev) => ({ ...prev, [section]: false })), 2000);
+  };
+
+  const sectionSaveButton = (section: string) => (
+    <div className="flex items-center gap-2">
+      {savedSections[section] && <span className="text-xs font-medium text-emerald-600">Saved</span>}
+      <button
+        type="button"
+        onClick={() => handleSaveSection(section)}
+        className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800"
+      >
+        Save
+      </button>
+    </div>
+  );
+
 
   const setField = (field: keyof MasterInput, value: unknown) =>
     setMaster((prev) => ({ ...prev, [field]: value }));
@@ -265,30 +328,52 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
       prev.map((c, i) => (i === ci ? { ...c, tiers: c.tiers.filter((_, j) => j !== si) } : c))
     );
 
-  // Build the master to validate/submit: derive addressType from office type,
-  // and inherit legal identity from the parent head office for linked branches.
   const buildEffectiveMaster = (): MasterInput => {
     const addressType: AddressType = showOfficeType
       ? (master.officeType || ('Head Office' as AddressType))
       : ('Head Office' as AddressType);
+    const base = isLinkedBranch
+      ? (() => {
+          const parent = headOffices.find((h) => h.id === master.parentPartnerId);
+          return {
+            ...master,
+            addressType,
+            panNumber: parent?.panNumber || master.panNumber,
+            gstNumber: parent?.gstNumber ?? master.gstNumber,
+            cin: parent?.cin ?? master.cin,
+          };
+        })()
+      : { ...master, addressType };
 
-    if (isLinkedBranch) {
-      const parent = headOffices.find((h) => h.id === master.parentPartnerId);
-      return {
-        ...master,
-        addressType,
-        panNumber: parent?.panNumber || master.panNumber,
-        gstNumber: parent?.gstNumber ?? master.gstNumber,
-        cin: parent?.cin ?? master.cin,
-        // owner inherited from parent is not surfaced here; keep whatever exists
-      };
-    }
-    return { ...master, addressType };
+    return {
+      ...base,
+      productRestrictions: {
+        restrictedProducts,
+        status: 'Pending Head Approval',
+        submittedBy: bdOwnerName,
+        submittedAt: new Date().toISOString(),
+      },
+    };
+  };
+
+  const toggleProductRestriction = (product: CrossSellProduct) => {
+    setRestrictedProducts((current) => current.includes(product)
+      ? current.filter((item) => item !== product)
+      : [...current, product]);
+  };
+
+  const inputCls =
+    'px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent';
+
+  const handleSaveDraft = () => {
+    onSubmit(buildEffectiveMaster(), commissions, documents, existingPartnerId, false);
   };
 
   const handleSubmit = () => {
-    // Validation intentionally removed — submit freely.
-    onSubmit(buildEffectiveMaster(), commissions, documents);
+    setSubmitAttempted(true);
+    const errors = validatePartnerMaster(buildEffectiveMaster());
+    if (errors.length > 0) return;
+    onSubmit(buildEffectiveMaster(), commissions, documents, existingPartnerId, true);
     setMaster(blankMaster(bdOwnerId, bdOwnerName));
     setCommissions([]);
     setDocuments([]);
@@ -296,21 +381,35 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
     onClose();
   };
 
-  const inputCls =
-    'px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent';
+  const hasError = (field: string) => submitAttempted && validatePartnerMaster(buildEffectiveMaster()).some((error) => error.field === field || error.field.startsWith(`${field}.`));
+  const inputWithError = (field: string) => `${inputCls} ${hasError(field) ? 'border-red-500 ring-1 ring-red-200' : ''}`;
+
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-xl max-w-2xl w-full my-8">
-        <div className="flex items-center justify-between border-b border-slate-200 p-4">
-          <h2 className="text-lg font-bold text-slate-900">Onboard New Partner</h2>
-          <button onClick={onClose} className="p-1 hover:bg-slate-100 rounded-lg">
-            <X size={20} className="text-slate-600" />
-          </button>
+    <div className="min-h-screen bg-[#F8FAFC] p-6">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">{existingPartnerId ? 'Edit Partner' : 'Onboard New Partner'}</h2>
+            <p className="mt-1 text-sm text-slate-500">{existingPartnerId ? 'Update partner information using the same onboarding form.' : 'Complete the partner profile and submit it for approval.'}</p>
+          </div>
+          <div className="relative flex items-center gap-2">
+            <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Back</button>
+            <button type="button" onClick={() => setActionMenuOpen((open) => !open)} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white">
+              Actions <ChevronDown size={14} />
+            </button>
+            {actionMenuOpen && (
+              <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                <button type="button" onClick={() => { handleSaveDraft(); setActionMenuOpen(false); }} className="block w-full rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">Save Draft</button>
+                <button type="button" onClick={() => { handleSubmit(); setActionMenuOpen(false); }} className="block w-full rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">Submit for Approval</button>
+              </div>
+            )}
+          </div>
         </div>
 
+        <div className="rounded-xl border border-slate-200 bg-white">
         <div className="flex gap-1 border-b border-slate-200 px-4 py-2">
-          {(['details', 'potential', 'commissions', 'documents'] as const).map((s, idx) => (
+          {(['details', 'potential', 'commissions', 'restrictions', 'documents'] as const).map((s, idx) => (
             <div
               key={s}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg ${
@@ -324,6 +423,8 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
                 ? 'Business Potential'
                 : s === 'commissions'
                 ? 'Commission & Products'
+                : s === 'restrictions'
+                ? 'Product Restrictions'
                 : 'Documents'}
             </div>
           ))}
@@ -333,7 +434,7 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
           {step === 'details' && (
             <>
               <div className="grid grid-cols-2 gap-3">
-                <input className={`${inputCls} col-span-2`} placeholder="Legal Business Name *"
+                <input className={`${inputWithError('legalBusinessName')} col-span-2`} placeholder="Legal Business Name *"
                   value={master.legalBusinessName} onChange={(e) => setField('legalBusinessName', e.target.value)} />
                 <select
                   className={`${inputCls} ${!master.partnerCountry ? 'text-slate-400' : ''}`}
@@ -360,7 +461,7 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
                   ))}
                 </select>
                 <select
-                  className={`${inputCls} ${!master.partnerType ? 'text-slate-400' : ''}`}
+                  className={`${inputCls} ${hasError('partnerType') ? 'border-red-500 ring-1 ring-red-200' : ''} ${!master.partnerType ? 'text-slate-400' : ''}`}
                   value={master.partnerType}
                   onChange={(e) => setField('partnerType', e.target.value as PartnerType)}
                 >
@@ -368,7 +469,7 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
                   {PARTNER_TYPES.map((t) => <option key={t} value={t} className="text-slate-900">{t}</option>)}
                 </select>
                 <select
-                  className={`${inputCls} ${!master.partnerScale ? 'text-slate-400' : ''}`}
+                  className={`${inputCls} ${hasError('partnerScale') ? 'border-red-500 ring-1 ring-red-200' : ''} ${!master.partnerScale ? 'text-slate-400' : ''}`}
                   value={master.partnerScale}
                   onChange={(e) => {
                     const scale = e.target.value as PartnerScale;
@@ -431,7 +532,7 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
               ) : (
                 <>
                   <div className="grid grid-cols-2 gap-3">
-                    <input className={inputCls} placeholder="PAN Number *"
+                    <input className={inputWithError('panNumber')} placeholder="PAN Number *"
                       value={master.panNumber} onChange={(e) => setField('panNumber', e.target.value.toUpperCase())} />
                     <input className={inputCls} placeholder="CIN"
                       value={master.cin} onChange={(e) => setField('cin', e.target.value)} />
@@ -462,11 +563,11 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
 
                   <h3 className="font-semibold text-sm text-slate-900 pt-2">Owner</h3>
                   <div className="grid grid-cols-2 gap-3">
-                    <input className={inputCls} placeholder="Owner Name *" value={master.ownerName}
+                    <input className={inputWithError('ownerName')} placeholder="Owner Name *" value={master.ownerName}
                       onChange={(e) => setField('ownerName', e.target.value)} />
-                    <input className={inputCls} placeholder="Owner Email *" value={master.ownerEmail}
+                    <input className={inputWithError('ownerEmail')} placeholder="Owner Email *" value={master.ownerEmail}
                       onChange={(e) => setField('ownerEmail', e.target.value)} />
-                    <input className={`${inputCls} col-span-2`} placeholder="Owner Phone *" value={master.ownerPhone}
+                    <input className={`${inputWithError('ownerPhone')} col-span-2`} placeholder="Owner Phone *" value={master.ownerPhone}
                       onChange={(e) => setField('ownerPhone', e.target.value)} />
                   </div>
                 </>
@@ -474,14 +575,17 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
 
               <div className="flex items-center justify-between pt-2">
                 <h3 className="font-semibold text-sm text-slate-900">Contact Person</h3>
-                <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={master.contactSameAsOwner}
-                    onChange={(e) => toggleContactSameAsOwner(e.target.checked)}
-                  />
-                  Owner is the contact (single-person shop)
-                </label>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={master.contactSameAsOwner}
+                      onChange={(e) => toggleContactSameAsOwner(e.target.checked)}
+                    />
+                    Owner is the contact (single-person shop)
+                  </label>
+                  {sectionSaveButton('contacts')}
+                </div>
               </div>
 
               {master.contactSameAsOwner ? (
@@ -523,7 +627,10 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
                 </div>
               )}
 
-              <h3 className="font-semibold text-sm text-slate-900 pt-2">Registered Address</h3>
+              <div className="flex items-center justify-between pt-2">
+                <h3 className="font-semibold text-sm text-slate-900">Registered Address</h3>
+                {sectionSaveButton('registered-address')}
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <input className={`${inputCls} col-span-2`} placeholder="Address Line 1 *"
                   value={master.registeredAddress.addressLine1} onChange={(e) => setRegistered('addressLine1', e.target.value)} />
@@ -539,14 +646,16 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
                   onChange={(e) => setRegistered('country', e.target.value)} />
               </div>
 
-              {/* Branch Address */}
               <div className="flex items-center justify-between pt-2">
                 <h3 className="font-semibold text-sm text-slate-900">Branch Address</h3>
-                <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                  <input type="checkbox" checked={master.operatingSameAsRegistered}
-                    onChange={(e) => setField('operatingSameAsRegistered', e.target.checked)} />
-                  Same as registered
-                </label>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                    <input type="checkbox" checked={master.operatingSameAsRegistered}
+                      onChange={(e) => setField('operatingSameAsRegistered', e.target.checked)} />
+                    Same as registered
+                  </label>
+                  {sectionSaveButton('branch-address')}
+                </div>
               </div>
 
               {master.operatingSameAsRegistered ? (
@@ -574,11 +683,14 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
 
           {step === 'potential' && (
             <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900">Country-wise Business Potential</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Add each destination country and the estimated number of students per year this partner can send.
-                </p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">Country-wise Business Potential</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Add each destination country and the estimated number of students per year this partner can send.
+                  </p>
+                </div>
+                {sectionSaveButton('business-potential')}
               </div>
 
               {countryPotential.length === 0 && (
@@ -642,8 +754,13 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
             <div className="space-y-5">
               {/* Select products — horizontal chip menu */}
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Select Products</h3>
-                <p className="text-xs text-slate-500 mt-0.5 mb-2">Choose the products this partner can earn commission on.</p>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">Select Products</h3>
+                    <p className="text-xs text-slate-500 mt-0.5 mb-2">Choose the products this partner can earn commission on.</p>
+                  </div>
+                  {sectionSaveButton('commissions')}
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {PRODUCT_OPTIONS.map((p) => {
                     const selected = commissions.some((c) => c.product === p);
@@ -752,47 +869,45 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
             </div>
           )}
 
+          {step === 'restrictions' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">Product Restrictions</h3>
+                  <p className="mt-1 text-xs text-slate-500">Select products this partner must not sell. Changes require Head approval.</p>
+                </div>
+                {sectionSaveButton('product-restrictions')}
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {CROSS_SELL_PRODUCTS.map((product) => {
+                  const restricted = restrictedProducts.includes(product);
+                  return <label key={product} className={`flex cursor-pointer items-center gap-2 rounded-md border px-2 py-2 text-xs ${restricted ? 'border-red-200 bg-red-50 text-red-700' : 'border-slate-200 text-slate-700'}`}><input type="checkbox" checked={restricted} onChange={() => toggleProductRestriction(product)} />{product}</label>;
+                })}
+              </div>
+            </div>
+          )}
+
           {step === 'documents' && (
             <div className="space-y-3">
-              <p className="text-xs text-slate-600">
-                Upload the partner's documents and the signed agreement. PAN and the signed Agreement are required before activation.
-              </p>
-              {([
+              <div className="flex items-start justify-between">
+                <p className="text-xs text-slate-600">Upload the partner's documents and the signed agreement. PAN and the signed Agreement are required before activation.</p>
+                {sectionSaveButton('documents')}
+              </div>
+              {[
                 { type: 'PAN' as DocDraftType, label: 'PAN Card', required: true },
                 { type: 'Agreement' as DocDraftType, label: 'Signed Partner Agreement', required: true },
                 { type: 'GST' as DocDraftType, label: 'GST Certificate', required: false },
                 { type: 'CIN' as DocDraftType, label: 'CIN Certificate', required: false },
                 { type: 'Other' as DocDraftType, label: 'Other Document', required: false },
-              ]).map((d) => {
+              ].map((d) => {
                 const uploaded = documents.filter((x) => x.type === d.type);
                 return (
                   <div key={d.type} className="border border-slate-200 rounded-lg p-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-800">
-                        {d.label}
-                        {d.required && <span className="text-red-500 ml-1">*</span>}
-                      </span>
-                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 cursor-pointer">
-                        <Upload size={13} /> Upload
-                        <input
-                          type="file"
-                          className="hidden"
-                          onChange={(e) => handleDocFile(d.type, e.target.files?.[0] || null)}
-                        />
-                      </label>
+                      <span className="text-sm font-medium text-slate-800">{d.label}{d.required && <span className="text-red-500 ml-1">*</span>}</span>
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 cursor-pointer"><Upload size={13} /> Upload<input type="file" className="hidden" onChange={(e) => handleDocFile(d.type, e.target.files?.[0] || null)} /></label>
                     </div>
-                    {uploaded.length > 0 && (
-                      <div className="mt-2 space-y-1">
-                        {uploaded.map((u) => (
-                          <div key={u.fileName} className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded px-2 py-1">
-                            <span className="flex items-center gap-1.5"><FileText size={12} /> {u.fileName}</span>
-                            <button onClick={() => removeDoc(u.type, u.fileName)} className="text-red-500 hover:text-red-600">
-                              <Trash2 size={12} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    {uploaded.length > 0 && <div className="mt-2 space-y-1">{uploaded.map((u) => <div key={u.fileName} className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded px-2 py-1"><span className="flex items-center gap-1.5"><FileText size={12} /> {u.fileName}</span><button onClick={() => removeDoc(u.type, u.fileName)} className="text-red-500 hover:text-red-600"><Trash2 size={12} /></button></div>)}</div>}
                   </div>
                 );
               })}
@@ -808,7 +923,7 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
             {step !== 'details' && (
               <button
                 onClick={() => {
-                  const order = ['details', 'potential', 'commissions', 'documents'] as const;
+                  const order = ['details', 'potential', 'commissions', 'restrictions', 'documents'] as const;
                   const prev = order[order.indexOf(step) - 1];
                   if (prev) setStep(prev);
                 }}
@@ -817,14 +932,10 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
                 Back
               </button>
             )}
-            {step === 'documents' ? (
-              <button onClick={handleSubmit} className="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg">
-                Submit for Approval
-              </button>
-            ) : (
+            {step !== 'documents' && (
               <button
                 onClick={() => {
-                  const order = ['details', 'potential', 'commissions', 'documents'] as const;
+                  const order = ['details', 'potential', 'commissions', 'restrictions', 'documents'] as const;
                   const next = order[order.indexOf(step) + 1];
                   if (next) setStep(next);
                 }}
@@ -834,6 +945,7 @@ export const PartnerOnboardingModal: React.FC<PartnerOnboardingModalProps> = ({
               </button>
             )}
           </div>
+        </div>
         </div>
       </div>
     </div>

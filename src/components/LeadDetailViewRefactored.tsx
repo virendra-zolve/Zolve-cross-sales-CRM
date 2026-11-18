@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ArrowLeft, Save, Phone, ChevronDown, CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { ArrowLeft, Save, Phone, ChevronDown, CheckCircle2, XCircle, Clock, UserRound } from 'lucide-react';
 import { StudentLead, MasterProduct, ProductOpportunityStatus, ActivityItem, QualificationStatus } from '../types';
 
 type DisqualificationReason = 'Not Interested' | 'Invalid Number' | 'Wrong Lead' | 'Other';
@@ -17,6 +17,7 @@ interface LeadDetailViewRefactoredProps {
   onBack: () => void;
   onUpdateLead: (updatedLead: StudentLead) => void;
   onOpenEducationLoan?: (lead: StudentLead) => void;
+  readOnly?: boolean;
 }
 
 type MenuSection = 'profile' | 'academic' | 'financial' | 'documents' | 'activity' | 'products' | 'notes';
@@ -26,6 +27,7 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
   onBack,
   onUpdateLead,
   onOpenEducationLoan,
+  readOnly = false,
 }) => {
   const [draftLead, setDraftLead] = useState<StudentLead>(JSON.parse(JSON.stringify(lead)));
   const [currentSection, setCurrentSection] = useState<MenuSection>('profile');
@@ -44,7 +46,7 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
   const [isChangingQualification, setIsChangingQualification] = useState(false);
 
   const isPendingQualification =
-    draftLead.qualificationStatus === 'Pending' || isChangingQualification;
+    !readOnly && (draftLead.qualificationStatus === 'Pending' || isChangingQualification);
 
   const handleSubmitQualification = (action: 'submit' | 'submit-and-claim') => {
     if (!qualifyDecision) return;
@@ -219,21 +221,25 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
   ];
 
   return (
-    <div className="w-full bg-slate-50 text-slate-900 flex flex-col">
-      {/* Sticky Header */}
-      <div className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
-        <div className="px-4 py-4 space-y-3">
+    <div className="space-y-4 text-slate-900">
+      {/* Lead header card */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+        <div className="space-y-3">
           {/* Top Row: Back button + Student Name/ID + Call button */}
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3 flex-1">
               <button
                 onClick={onBack}
-                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer mt-1"
+                className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="w-4 h-4" />
+                Back to Leads
               </button>
+              <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+                <UserRound className="w-7 h-7" />
+              </div>
               <div className="flex-1">
-                <div className="text-2xl font-bold text-slate-900">{draftLead.studentName}</div>
+                <div className="text-xl font-bold text-slate-900">{draftLead.studentName}</div>
                 <div className="text-sm text-slate-500 font-mono">{draftLead.id}</div>
               </div>
             </div>
@@ -245,6 +251,7 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
                 <span className="text-[11px] font-semibold text-slate-500 uppercase">Lead Status</span>
                 <select
                   value={draftLead.leadStatus}
+                  disabled={readOnly}
                   onChange={(e) => handleUpdateDraftField('leadStatus', e.target.value as StudentLead['leadStatus'])}
                   className={`text-xs font-semibold bg-transparent focus:outline-none cursor-pointer ${
                     draftLead.leadStatus === 'Active'
@@ -260,15 +267,17 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
                 </select>
               </div>
 
-              <button
-                onClick={() => setIsCallStatusModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer transition-colors whitespace-nowrap"
-              >
-                <Phone className="w-4 h-4" />
-                <span>Update Call Status</span>
-              </button>
+              {!readOnly && (
+                <button
+                  onClick={() => setIsCallStatusModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  <Phone className="w-4 h-4" />
+                  <span>Update Call Status</span>
+                </button>
+              )}
 
-              {isDirty && (
+              {!readOnly && isDirty && (
                 <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg ml-2">
                   <span className="text-xs font-semibold text-amber-800">⚠ Unsaved</span>
                   <button
@@ -328,7 +337,7 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
 
       {/* Qualification Banner: full editor for Pending, compact pill once decided */}
       {isPendingQualification ? (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-3">
+        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
           <div className="flex flex-wrap items-center gap-3">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900">
               <Clock className="w-4 h-4" />
@@ -412,7 +421,7 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
           </div>
         </div>
       ) : (
-        <div className="bg-slate-50 border-b border-slate-200 px-4 py-2">
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-2">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-semibold ${
@@ -452,24 +461,26 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
                 Reason: <span className="font-semibold text-slate-900">{draftLead.closureReason}</span>
               </span>
             )}
-            <button
-              onClick={() => {
-                setIsChangingQualification(true);
-                setQualifyDecision('');
-                setQualificationAction('');
-                setDisqualifyReason('');
-                setQualificationNotesDraft('');
-              }}
-              className="ml-auto text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
-            >
-              Change
-            </button>
+            {!readOnly && (
+              <button
+                onClick={() => {
+                  setIsChangingQualification(true);
+                  setQualifyDecision('');
+                  setQualificationAction('');
+                  setDisqualifyReason('');
+                  setQualificationNotesDraft('');
+                }}
+                className="ml-auto text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+              >
+                Change
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {/* Main Layout - Horizontal Tabs + Content */}
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {/* Horizontal Tab Bar */}
         <div className="bg-white border-b border-slate-200 px-2 overflow-x-auto">
           <div className="flex gap-0">
@@ -490,7 +501,7 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
         </div>
 
         {/* Main Content Area */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className={`p-5 ${readOnly ? 'pointer-events-none' : ''}`}>
           {currentSection === 'profile' && (
             <LeadProfileSection
               lead={draftLead}

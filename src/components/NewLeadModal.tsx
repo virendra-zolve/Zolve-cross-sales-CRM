@@ -172,10 +172,10 @@ export const NewLeadModal: React.FC<NewLeadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div 
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 backdrop-blur-xs p-4">
+      <div
         id="new-lead-modal-dialog"
-        className="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden"
+        className="mx-auto my-0 w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl sm:my-8"
       >
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <div className="flex items-center gap-2">

@@ -16,6 +16,8 @@ interface PartnerManagementPageProps {
   onApprovePartner?: (partnerId: string) => void;
   onRejectPartner?: (partnerId: string, reason: string) => void;
   onOpenPartnerOnboarding?: () => void;
+  currentUserId?: string;
+  isHead?: boolean;
 }
 
 export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
@@ -25,6 +27,8 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
   onApprovePartner,
   onRejectPartner,
   onOpenPartnerOnboarding,
+  currentUserId = 'U1001',
+  isHead = false,
 }) => {
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'pending'>('all');
   const [sortBy, setSortBy] = useState<'name' | 'leads' | 'conversion'>('name');
@@ -53,7 +57,9 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
 
   // Filter and sort
   const filteredPartners = useMemo(() => {
-    let filtered = partners;
+    let filtered = partners.filter((partner) =>
+      partner.status !== 'Draft' || isHead || partner.draftCreatedBy === currentUserId || partner.bdeUserId === currentUserId
+    );
 
     // Status filter
     if (filterStatus === 'active') {
@@ -221,7 +227,7 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
 
         {/* Action Buttons */}
         <div className="flex gap-2">
-          {viewMode === 'bde' && (
+          {(viewMode === 'bde' || viewMode === 'head' || isHead) && (
             <button
               onClick={onOpenPartnerOnboarding}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-all"
@@ -314,6 +320,8 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
                           className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-md border ${
                             partner.status === 'Active'
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : partner.status === 'Draft'
+                              ? 'bg-slate-50 text-slate-700 border-slate-200'
                               : partner.status === 'Pending Head' || partner.status === 'Pending Manager'
                               ? 'bg-amber-50 text-amber-800 border-amber-200'
                               : 'bg-red-50 text-red-800 border-red-200'

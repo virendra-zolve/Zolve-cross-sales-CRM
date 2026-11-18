@@ -1,7 +1,7 @@
 // Partner Management - Normalized data model
 // Based on Partner Management PRD
 
-import { MasterProduct } from '../types';
+import { MasterProduct, PartnerProductRestrictions } from '../types';
 
 // ============================================================================
 // PARTNER MASTER
@@ -100,6 +100,7 @@ export interface PartnerMaster {
 
   // Country-wise business potential (students per year by destination country)
   countryPotential?: CountryPotential[];
+  productRestrictions?: PartnerProductRestrictions;
 
   // Timestamps
   createdAt: string;

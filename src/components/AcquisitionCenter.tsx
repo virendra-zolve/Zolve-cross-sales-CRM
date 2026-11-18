@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Menu,
+  UserPlus,
   UserRound,
   Clock,
   X,
@@ -19,6 +20,7 @@ interface AcquisitionCenterProps {
   onClaimLead?: (lead: StudentLead) => void;
   onReleaseLead?: (lead: StudentLead) => void;
   onMarkSignup?: (lead: StudentLead) => void;
+  onOpenNewLead: () => void;
 }
 
 const navigationItems: Array<{
@@ -49,6 +51,7 @@ export const AcquisitionCenter: React.FC<AcquisitionCenterProps> = ({
   onClaimLead,
   onReleaseLead,
   onMarkSignup,
+  onOpenNewLead,
 }) => {
   const [internalSection, setInternalSection] = useState<AcquisitionSection>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -112,6 +115,15 @@ export const AcquisitionCenter: React.FC<AcquisitionCenterProps> = ({
             </button>
           ))}
         </nav>
+
+        <button
+          type="button"
+          onClick={onOpenNewLead}
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1E40AF]"
+        >
+          <UserPlus className="h-4 w-4" />
+          Add Lead
+        </button>
 
         <div className="absolute bottom-5 left-4 right-4 rounded-xl bg-slate-50 p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Current workspace</p>

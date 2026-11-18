@@ -34,15 +34,22 @@ interface PartnerDetailViewProps {
   onEditCommissions?: (partner: Partner) => void;
   userRole?: 'head' | 'maker';
   onReviewCommissionRequest?: (partnerId: string, requestId: string, decision: 'approve' | 'reject', comment?: string) => void;
+  onReviewProductRestrictions?: (partnerId: string, decision: 'approve' | 'reject', reason?: string) => void;
   onSelectLead?: (lead: StudentLead) => void;
+  readOnly?: boolean;
+  onRequestEdit?: (partner: Partner) => void;
+  onApproveEditRequest?: (partnerId: string) => void;
+  onRejectEditRequest?: (partnerId: string, comment: string) => void;
+  onReviewDocument?: (partnerId: string, fileName: string, decision: 'approve' | 'reject') => void;
 }
 
-type TabKey = 'details' | 'documents' | 'commissions' | 'leads' | 'activity';
+type TabKey = 'details' | 'documents' | 'commissions' | 'restrictions' | 'leads' | 'activity';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'details', label: 'Partner Details' },
+  { key: 'restrictions', label: 'Product Restrictions' },
   { key: 'documents', label: 'Documents' },
-  { key: 'commissions', label: 'Commission & Products' },
+  { key: 'commissions', label: 'Commissions & Products' },
   { key: 'leads', label: 'Leads' },
   { key: 'activity', label: 'Activity' },
 ];
@@ -67,10 +74,17 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
   onEditCommissions,
   userRole = 'head',
   onReviewCommissionRequest,
+  onReviewProductRestrictions,
   onSelectLead,
+  readOnly = false,
+  onRequestEdit,
+  onApproveEditRequest,
+  onRejectEditRequest,
+  onReviewDocument,
 }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('details');
   const [showReassign, setShowReassign] = useState(false);
+  const [showHeadActions, setShowHeadActions] = useState(false);
 
   const pendingRequest = (partner.commissionChangeRequests || []).find((r) => r.status === 'Pending');
 
@@ -84,6 +98,22 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
     return list;
   }, [partner]);
 
+  const activityEntries = partner.activityHistory?.length
+    ? partner.activityHistory.map((activity) => ({
+        action: activity.title,
+        actor: activity.actor,
+        actorRole: 'System',
+        reason: activity.description,
+        timestamp: activity.timestamp,
+      }))
+    : partner.approvalHistory.map((activity) => ({
+        action: activity.action,
+        actor: activity.actor,
+        actorRole: activity.actorRole,
+        reason: activity.reason,
+        timestamp: activity.timestamp,
+      }));
+
   const copy = (text: string) => navigator.clipboard?.writeText(text);
 
   return (
@@ -93,52 +123,37 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
         <button onClick={onBack} className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900">
           <ArrowLeft size={16} /> Back to Partners
         </button>
-        <div className="flex gap-2">
+        <div className="relative flex gap-2">
           <button
-            onClick={() => onEdit?.(partner)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200"
+            onClick={() => setShowHeadActions((open) => !open)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200"
           >
-            <Edit2 size={14} /> Edit
+            Actions <span className="text-[10px]">▼</span>
           </button>
-          <div className="relative">
-            <button
-              onClick={() => setShowReassign((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200"
-            >
-              <UserCog size={14} /> Reassign BD
-            </button>
-            {showReassign && (
-              <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-lg z-50 py-1">
-                <div className="px-3 py-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                  Assign to BD
-                </div>
-                {availableBds.length === 0 ? (
-                  <div className="px-3 py-2 text-xs text-slate-500">No BDs available</div>
-                ) : (
-                  availableBds.map((bd) => {
-                    const isCurrent = bd.id === partner.bdeUserId;
-                    return (
-                      <button
-                        key={bd.id}
-                        disabled={isCurrent}
-                        onClick={() => {
-                          onReassignBd?.(partner.id, bd.id, bd.name);
-                          setShowReassign(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between ${
-                          isCurrent ? 'text-slate-400 cursor-default' : 'text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {bd.name}
-                        {isCurrent && <span className="text-[10px] text-slate-400">current</span>}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
-          {isPending && (
+          {showHeadActions && (
+            <div className="absolute right-0 top-full z-50 mt-1 w-44 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+              {readOnly ? (
+                <button onClick={() => { onRequestEdit?.(partner); setShowHeadActions(false); }} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50"><Edit2 size={13} /> Request Edit</button>
+              ) : (
+                <>
+                  <button onClick={() => { onEdit?.(partner); setShowHeadActions(false); }} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50"><Edit2 size={13} /> Edit</button>
+                  <button onClick={() => { setShowReassign((open) => !open); setShowHeadActions(false); }} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50"><UserCog size={13} /> Reassign BD</button>
+                </>
+              )}
+            </div>
+          )}
+          {!readOnly && showReassign && (
+            <div className="absolute right-0 top-full z-40 mt-1 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+              <div className="border-b border-slate-100 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Assign to BD</div>
+              {availableBds.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-slate-500">No BDs available</div>
+              ) : availableBds.map((bd) => {
+                const isCurrent = bd.id === partner.bdeUserId;
+                return <button key={bd.id} disabled={isCurrent} onClick={() => { onReassignBd?.(partner.id, bd.id, bd.name); setShowReassign(false); }} className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs ${isCurrent ? 'cursor-default text-slate-400' : 'text-slate-700 hover:bg-slate-50'}`}>{bd.name}{isCurrent && <span className="text-[10px] text-slate-400">current</span>}</button>;
+              })}
+            </div>
+          )}
+          {!readOnly && isPending && (
             <>
               <button
                 onClick={() => onApprove?.(partner.id)}
@@ -221,6 +236,20 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
         <div className="p-5">
           {activeTab === 'details' && (
             <div className="space-y-6">
+              {partner.pendingEditRequest?.status === 'Pending' && userRole === 'head' && (
+                <section className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-amber-900">Partner edit request pending approval</h3>
+                      <p className="mt-1 text-xs text-amber-800">Requested by {partner.pendingEditRequest.requestedBy} on {new Date(partner.pendingEditRequest.requestedAt).toLocaleDateString()}.</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={() => onApproveEditRequest?.(partner.id)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Approve</button>
+                      <button onClick={() => onRejectEditRequest?.(partner.id, 'Edit request rejected')} className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700">Reject</button>
+                    </div>
+                  </div>
+                </section>
+              )}
               {/* Business Details */}
               <section>
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Business Details</h3>
@@ -277,7 +306,6 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
                 </div>
               </section>
 
-              {/* Country-wise Business Potential */}
               <section>
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Country-wise Business Potential</h3>
@@ -311,6 +339,55 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
             </div>
           )}
 
+          {activeTab === 'restrictions' && (
+            <div className="space-y-5">
+              <div className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">Product restrictions</h3>
+                  <p className="mt-1 text-xs text-slate-600">Products restricted for this partner are managed and approved here.</p>
+                </div>
+                <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${statusPillClasses(partner.productRestrictions?.status || 'None')}`}>
+                  {partner.productRestrictions?.status || 'None'}
+                </span>
+              </div>
+
+              <section>
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Restricted products</h3>
+                {partner.productRestrictions?.restrictedProducts?.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {partner.productRestrictions.restrictedProducts.map((product) => (
+                      <span key={product} className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">
+                        {product}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400">No product restrictions configured.</p>
+                )}
+              </section>
+
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <Field label="Submitted By" value={partner.productRestrictions?.submittedBy} />
+                <Field label="Submitted At" value={partner.productRestrictions?.submittedAt ? new Date(partner.productRestrictions.submittedAt).toLocaleDateString() : undefined} />
+                <Field label="Approved By" value={partner.productRestrictions?.approvedBy} />
+                <Field label="Approved At" value={partner.productRestrictions?.approvedAt ? new Date(partner.productRestrictions.approvedAt).toLocaleDateString() : undefined} />
+              </div>
+
+              {partner.productRestrictions?.rejectionReason && (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  <span className="font-semibold">Rejection reason:</span> {partner.productRestrictions.rejectionReason}
+                </div>
+              )}
+
+              {partner.productRestrictions?.status === 'Pending Head Approval' && userRole === 'head' && (
+                <div className="flex gap-2 border-t border-slate-200 pt-4">
+                  <button onClick={() => onReviewProductRestrictions?.(partner.id, 'approve')} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Approve</button>
+                  <button onClick={() => onReviewProductRestrictions?.(partner.id, 'reject', 'Restriction request rejected')} className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700">Reject</button>
+                </div>
+              )}
+            </div>
+          )}
+
           {activeTab === 'documents' && (
             <div className="space-y-2">
               {partner.documents && partner.documents.length > 0 ? (
@@ -321,16 +398,30 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
                       <div>
                         <div className="text-sm font-medium text-slate-800">{doc.type}</div>
                         <div className="text-xs text-slate-500">{doc.fileName}</div>
+                        <div className="mt-1 flex items-center gap-2">
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${doc.status === 'Approved' ? 'bg-emerald-100 text-emerald-700' : doc.status === 'Rejected' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
+                            {doc.status || 'Uploaded'}
+                          </span>
+                          {doc.rejectionReason && <span className="text-[10px] text-red-600">{doc.rejectionReason}</span>}
+                        </div>
                       </div>
                     </div>
-                    <a
-                      href={doc.fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-medium text-blue-600 hover:underline"
-                    >
-                      View
-                    </a>
+                    <div className="flex items-center gap-3">
+                      <a
+                        href={doc.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-medium text-blue-600 hover:underline"
+                      >
+                        View
+                      </a>
+                      {!readOnly && userRole === 'head' && doc.status !== 'Approved' && (
+                        <div className="flex gap-1">
+                          <button onClick={() => onReviewDocument?.(partner.id, doc.fileName, 'approve')} className="rounded bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Approve</button>
+                          <button onClick={() => onReviewDocument?.(partner.id, doc.fileName, 'reject')} className="rounded bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-700">Reject</button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))
               ) : (
@@ -344,18 +435,29 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Products & Commissions</h3>
                 <div className="flex gap-2">
-                  <button
-                    onClick={() => onEditCommissions?.(partner)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
-                  >
-                    <Plus size={14} /> Add Product
-                  </button>
-                  <button
-                    onClick={() => onEditCommissions?.(partner)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200"
-                  >
-                    <Edit2 size={14} /> {userRole === 'head' ? 'Edit' : 'Request Change'}
-                  </button>
+                  {readOnly ? (
+                    <button
+                      onClick={() => onRequestEdit?.(partner)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200"
+                    >
+                      <Edit2 size={14} /> Request Edit
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => onEditCommissions?.(partner)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
+                      >
+                        <Plus size={14} /> Add Product
+                      </button>
+                      <button
+                        onClick={() => onEditCommissions?.(partner)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200"
+                      >
+                        <Edit2 size={14} /> {userRole === 'head' ? 'Edit' : 'Request Change'}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -447,8 +549,8 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
 
           {activeTab === 'activity' && (
             <div className="space-y-3">
-              {partner.approvalHistory && partner.approvalHistory.length > 0 ? (
-                partner.approvalHistory
+              {activityEntries.length > 0 ? (
+                activityEntries
                   .slice()
                   .reverse()
                   .map((a, i) => (

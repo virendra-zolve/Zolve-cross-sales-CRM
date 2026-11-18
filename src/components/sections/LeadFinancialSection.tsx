@@ -17,12 +17,6 @@ export const LeadFinancialSection: React.FC<LeadFinancialSectionProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-emerald-50 rounded-lg border border-emerald-200 p-4">
-        <p className="text-xs text-emerald-700 font-semibold">
-          Financial Profile — Basic funding information for qualification and product initiation
-        </p>
-      </div>
-
       {/* Funding Plan */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -144,9 +138,7 @@ export const LeadFinancialSection: React.FC<LeadFinancialSectionProps> = ({
           </div>
         </div>
 
-        <p className="text-xs text-slate-500 bg-blue-50 border border-blue-200 rounded-lg p-2">
-          ℹ️ Detailed financial information and loan underwriting happens in the Education Loan product workflow, not here. This captures only the essential information needed for qualification.
-        </p>
+        <p className="text-xs text-slate-500">Detailed financial information and loan underwriting happens in the Education Loan product workflow, not here. This captures only the essential information needed for qualification.</p>
       </div>
 
       {/* Summary */}

@@ -64,7 +64,7 @@ Implement Acquire as a lifecycle-aware React/TypeScript portal over the existing
     - Keep Product Opportunity and monetization actions out of Acquire navigation and work views.
     - Render active-section state, responsive navigation, section empty states, queue state, current owner, signup state, pending reason, and next transition.
     - _Requirements: 2.1, 2.2, 2.3, 3.4, 5.4, 6.6, 7.4, 8.1, 8.5_
-  - [ ] 3.2 Adapt `QualificationDashboard` and the queue/table projection to use the shared lifecycle helpers and show Lead ID, source, partner, BDE/referrer, intake, raw values, and attribution warnings.
+  - [x] 3.2 Adapt `QualificationDashboard` and the queue/table projection to use the shared lifecycle helpers and show Lead ID, source, partner, BDE/referrer, intake, raw values, and attribution warnings.
     - Preserve original incomplete or inconsistent values and identify the empty queue as having no current qualification work.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
   - [ ] 3.3 Add Acquire-section and selected-lead return context to the shared selection flow without resetting the active section on navigation.

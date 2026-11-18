@@ -1023,7 +1023,7 @@ export const LeadTable: React.FC<LeadTableProps> = ({
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer"
                           >
                             <Check className="w-3 h-3" />
-                            <span>Claim Lead</span>
+                            <span>Claim</span>
                           </button>
                         )}
                         {showSignupButton && onMarkSignup && lead.qualificationStatus === 'Qualified' && lead.signupStatus !== 'Signed Up' && (

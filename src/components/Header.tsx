@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, UserPlus, Bell, ArrowLeft, X } from 'lucide-react';
+import { Upload, Bell, ArrowLeft, X } from 'lucide-react';
 import { ZolveLogo } from './ZolveLogo';
 
 interface HeaderProps {
@@ -212,16 +212,6 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             )}
           </div>
-
-          {/* Create Lead (Single button that opens popup to choose Manual or Bulk Upload) */}
-          <button
-            onClick={onOpenNewLead}
-            id="header-create-lead-btn"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1E40AF] rounded-lg shadow-xs transition-all cursor-pointer hover:shadow-sm"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>+ Create Lead</span>
-          </button>
 
           {/* User profile icon & Username */}
           <div className="flex items-center gap-2 pl-2 border-l border-slate-200">

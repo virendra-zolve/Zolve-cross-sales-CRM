@@ -5,6 +5,9 @@ import {
   PhoneCall,
   Percent,
   UserCheck,
+  Bell,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import { StudentLead } from '../types';
 import {
@@ -156,11 +159,31 @@ export const QualificationDashboard: React.FC<QualificationDashboardProps> = ({
       </div>
 
       {activeSection === 'dashboard' ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricCard label="Pending Qualification" value={metrics.pendingCount} detail="Leads awaiting review" icon={Clock} tone="amber" />
-          <MetricCard label="Qualified Leads" value={metrics.qualifiedCount} detail={`${metrics.qualifiedTodayCount} qualified today`} icon={UserCheck} tone="emerald" />
-          <MetricCard label="Qualified to Signup" value={`${metrics.signupConversionRate}%`} detail="Conversion rate" icon={Percent} tone="blue" />
-          <MetricCard label="Avg Connected Calls / Day" value={metrics.averageConnectedCallsPerDay} detail={`${connectedCallCount(leads)} connected calls tracked`} icon={PhoneCall} tone="purple" />
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <MetricCard label="Pending Qualification" value={metrics.pendingCount} detail="Leads awaiting review" icon={Clock} tone="amber" />
+            <MetricCard label="Qualified Leads" value={metrics.qualifiedCount} detail={`${metrics.qualifiedTodayCount} qualified today`} icon={UserCheck} tone="emerald" />
+            <MetricCard label="Qualified to Signup" value={`${metrics.signupConversionRate}%`} detail="Conversion rate" icon={Percent} tone="blue" />
+            <MetricCard label="Avg Connected Calls / Day" value={metrics.averageConnectedCallsPerDay} detail={`${connectedCallCount(leads)} connected calls tracked`} icon={PhoneCall} tone="purple" />
+          </div>
+
+          <section className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-bold uppercase tracking-wide text-slate-900">
+                  <Bell className="h-4 w-4 text-blue-600" /> Mock Notifications
+                </h2>
+                <p className="mt-0.5 text-[11px] text-slate-600">Qualification events that will later come from Nexus notifications.</p>
+              </div>
+              <span className="rounded-md bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700">Demo</span>
+            </div>
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              <MockNotification icon={UserCheck} tone="blue" title="New leads awaiting qualification" description={`${metrics.pendingCount} leads are ready for qualification review.`} />
+              <MockNotification icon={AlertCircle} tone="amber" title="Duplicate submission review" description="A duplicate product submission requires manager and current-owner review." />
+              <MockNotification icon={CheckCircle2} tone="emerald" title="Qualified lead awaiting signup" description={`${Math.max(metrics.qualifiedCount - signupConfirmedCount(leads), 0)} qualified leads are waiting for signup confirmation.`} />
+              <MockNotification icon={PhoneCall} tone="purple" title="Follow-up reminder" description="Review pending signup leads and update the next action after contact." />
+            </div>
+          </section>
         </div>
       ) : (
         <section className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
@@ -201,6 +224,31 @@ export const QualificationDashboard: React.FC<QualificationDashboardProps> = ({
 
 const connectedCallCount = (leads: StudentLead[]) =>
   leads.reduce((count, lead) => count + lead.callLogs.filter((call) => call.outcome === 'Connected').length, 0);
+
+const signupConfirmedCount = (leads: StudentLead[]) =>
+  leads.filter((lead) => lead.qualificationStatus === 'Qualified' && lead.signupStatus === 'Signed Up').length;
+
+const notificationToneClasses = {
+  blue: 'border-blue-200 bg-blue-50 text-blue-700',
+  amber: 'border-amber-200 bg-amber-50 text-amber-700',
+  emerald: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  purple: 'border-purple-200 bg-purple-50 text-purple-700',
+};
+
+const MockNotification: React.FC<{
+  icon: React.ComponentType<{ className?: string }>;
+  tone: keyof typeof notificationToneClasses;
+  title: string;
+  description: string;
+}> = ({ icon: Icon, tone, title, description }) => (
+  <div className={`flex items-start gap-3 rounded-lg border p-3 ${notificationToneClasses[tone]}`}>
+    <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+    <div>
+      <p className="text-xs font-semibold text-slate-900">{title}</p>
+      <p className="mt-1 text-[11px] text-slate-600">{description}</p>
+    </div>
+  </div>
+);
 
 const toneClasses = {
   amber: 'bg-amber-50 text-amber-600',

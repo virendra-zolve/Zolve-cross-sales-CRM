@@ -45,12 +45,6 @@ export const LeadAcademicSection: React.FC<LeadAcademicSectionProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-orange-50 rounded-lg border border-orange-200 p-4">
-        <p className="text-xs text-orange-700 font-semibold">
-          Indian Academic Background — Complete educational history from 10th grade onwards. Fields are specific to Indian education system.
-        </p>
-      </div>
-
       {/* 10th Grade */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
         <button
