@@ -5,6 +5,7 @@ import ResidenceDestinationStage from './ResidenceDestinationStage';
 import EducationDetailsStage from './EducationDetailsStage';
 import LoanApplicationDetailsStage from './LoanApplicationDetailsStage';
 import ReviewSubmitStage from './ReviewSubmitStage';
+import { getSharedEducationLoanStageConfig } from '../../config/educationLoanStages';
 
 interface StageRouterProps {
   stageName: string;
@@ -66,20 +67,32 @@ const StageRouter: React.FC<StageRouterProps> = ({
         />
       );
 
+    case 'Submit':
+      return <ReviewSubmitStage formData={formData} />;
+
     case 'Review & Submit':
       return <ReviewSubmitStage formData={formData} />;
 
-    // For other stages (Co-Applicant, References, Academic History, Financial Details, etc.)
-    // Return a placeholder that will be implemented later
-    default:
+    default: {
+      const config = getSharedEducationLoanStageConfig(stageName);
+      if (config) {
+        return (
+          <GenericStageForm
+            config={config}
+            formData={formData}
+            validationErrors={validationErrors}
+            onFieldChange={onFieldChange}
+            onValidationChange={onValidationChange}
+          />
+        );
+      }
       return (
-        <div className="p-8 bg-slate-50 border-2 border-dashed border-slate-300 rounded-lg text-center">
-          <p className="text-sm text-slate-600 font-semibold">{stageName}</p>
-          <p className="text-xs text-slate-500 mt-1">
-            Stage form coming soon
-          </p>
+        <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+          <p className="text-sm font-semibold text-slate-600">{stageName}</p>
+          <p className="mt-1 text-xs text-slate-500">Stage form coming soon</p>
         </div>
       );
+    }
   }
 };
 

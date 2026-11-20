@@ -191,7 +191,7 @@ export const TeamMemberDetailView: React.FC<TeamMemberDetailViewProps> = ({
       {/* PERFORMANCE METRICS */}
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <div className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full mb-3">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             TARGET
           </div>
           <div className="text-3xl font-bold text-slate-900">{member.monthlyTarget}</div>
@@ -199,7 +199,7 @@ export const TeamMemberDetailView: React.FC<TeamMemberDetailViewProps> = ({
         </div>
 
         <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <div className="inline-block px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded-full mb-3">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             CAPACITY
           </div>
           <div className="flex items-center gap-2">
@@ -221,7 +221,7 @@ export const TeamMemberDetailView: React.FC<TeamMemberDetailViewProps> = ({
         </div>
 
         <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <div className="inline-block px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full mb-3">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             CONVERSION
           </div>
           <div className="text-3xl font-bold text-slate-900">{metrics.conversionRate}%</div>

@@ -1,6 +1,58 @@
 import { LoanProductFlow, ApplicationStatus } from '../types/normalized';
 import { StageFormConfig, StageFieldConfig } from '../components/GenericStageForm';
 
+export const SHARED_EDUCATION_LOAN_STAGES = [
+  'University Details',
+  'Loan Details',
+  'Lender Selection',
+  'Personal Details 1A',
+  'Personal Details 1B',
+  'Personal Details 2',
+  'Academic Details 1',
+  'Academic Details 2',
+  'Parent Details',
+  'Co-applicant Details',
+  'Documents',
+  'Submit',
+] as const;
+
+const textFields = (stageName: string, names: string[]): StageFormConfig => ({
+  stageName,
+  description: 'Complete the required information for this stage.',
+  fields: names.map((name) => ({
+    name,
+    label: name.replace(/([A-Z])/g, ' $1').replace(/^./, (value) => value.toUpperCase()),
+    type: 'text' as const,
+    required: true,
+  })),
+});
+
+export const sharedEducationLoanStageConfigs: Record<string, StageFormConfig> = {
+  'University Details': textFields('University Details', ['universityName', 'universityCountry', 'programName', 'intake']),
+  'Loan Details': {
+    stageName: 'Loan Details',
+    description: 'Capture the requested loan and collateral type.',
+    fields: [
+      { name: 'loan_type', label: 'Loan Type', type: 'select', required: true, options: [{ value: 'Unsecured', label: 'INR Unsecured' }, { value: 'Secured', label: 'INR Secured' }] },
+      { name: 'requestedLoanAmount', label: 'Requested Loan Amount', type: 'number', required: true },
+      { name: 'loanAmountCurrency', label: 'Currency', type: 'select', required: true, options: [{ value: 'INR', label: 'INR (₹)' }, { value: 'USD', label: 'USD ($)' }] },
+      { name: 'loanTenure', label: 'Loan Tenure (Years)', type: 'number', required: true },
+    ],
+  },
+  'Lender Selection': textFields('Lender Selection', ['preferredLender', 'lenderStatus']),
+  'Personal Details 1A': textFields('Personal Details 1A', ['currentAddress', 'city', 'state', 'pincode']),
+  'Personal Details 1B': textFields('Personal Details 1B', ['maritalStatus', 'residenceType', 'yearsAtAddress', 'occupation']),
+  'Personal Details 2': textFields('Personal Details 2', ['panNumber', 'aadhaarLastFour', 'monthlyIncome', 'employerName']),
+  'Academic Details 1': textFields('Academic Details 1', ['highestQualification', 'institutionName', 'graduationYear', 'specialization']),
+  'Academic Details 2': textFields('Academic Details 2', ['academicScore', 'englishTest', 'englishTestScore', 'workExperience']),
+  'Parent Details': textFields('Parent Details', ['parentName', 'parentRelation', 'parentPhone', 'parentAnnualIncome']),
+  'Co-applicant Details': textFields('Co-applicant Details', ['coApplicantName', 'coApplicantRelation', 'coApplicantPhone', 'coApplicantIncome']),
+  'Documents': textFields('Documents', ['identityDocument', 'addressProof', 'academicDocuments', 'incomeDocuments']),
+  'Submit': { stageName: 'Submit', description: 'Review the application and submit it to the selected lender.', fields: [] },
+};
+
+export const getSharedEducationLoanStageConfig = (stageName: string) => sharedEducationLoanStageConfigs[stageName];
+
 /**
  * Education Loan Journey Stage Configurations
  * 

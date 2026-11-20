@@ -3,13 +3,17 @@ import {
   LayoutDashboard,
   ListChecks,
   Menu,
+  MessageCircle,
   UserPlus,
+  Users,
+  Building2,
   UserRound,
   Clock,
   X,
 } from 'lucide-react';
-import { StudentLead } from '../types';
+import { StudentLead, Partner } from '../types';
 import { AcquisitionSection, QualificationDashboard } from './QualificationDashboard';
+import { ZChatLayout } from './ZChatLayout';
 
 interface AcquisitionCenterProps {
   leads: StudentLead[];
@@ -17,9 +21,16 @@ interface AcquisitionCenterProps {
   activeSection?: AcquisitionSection;
   onSectionChange?: (section: AcquisitionSection) => void;
   qualificationOwner?: string;
-  onClaimLead?: (lead: StudentLead) => void;
-  onReleaseLead?: (lead: StudentLead) => void;
+  role?: 'rm' | 'manager' | 'head';
+  partners?: Partner[];
+  onClaimLead?: (lead: StudentLead) => { success: boolean; error?: string };
+  onReleaseLead?: (lead: StudentLead) => { success: boolean; error?: string };
   onMarkSignup?: (lead: StudentLead) => void;
+  onUpdateLead?: (lead: StudentLead) => void;
+  onOpenEducationLoan?: (lead: StudentLead) => void;
+  onOpenTeamManagement?: () => void;
+  onOpenPartnerManagement?: () => void;
+  showLegacyClaimedLeads?: boolean;
   onOpenNewLead: () => void;
 }
 
@@ -31,16 +42,9 @@ const navigationItems: Array<{
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'qualification-queue', label: 'Qualification Queue', icon: ListChecks },
   { id: 'signup-pending', label: 'Pending Signup Queue', icon: Clock },
+  { id: 'zchat', label: 'My Leads', icon: MessageCircle },
   { id: 'my-claimed-leads', label: 'My Claimed Leads', icon: UserRound },
 ];
-
-const pageDescriptions: Record<AcquisitionSection, string> = {
-  dashboard: 'Track qualification workload and signup handoff priorities.',
-  'qualification-queue': 'Review shared leads waiting for a qualification decision.',
-  'my-claimed-leads': 'Follow up on qualified leads retained by your team.',
-  'signup-pending': 'Monitor qualified leads awaiting confirmed signup.',
-  'handoff-history': 'Review read-only leads transferred to Monetization Center.',
-};
 
 export const AcquisitionCenter: React.FC<AcquisitionCenterProps> = ({
   leads,
@@ -48,16 +52,43 @@ export const AcquisitionCenter: React.FC<AcquisitionCenterProps> = ({
   activeSection: controlledSection,
   onSectionChange,
   qualificationOwner = 'Qualification Agent',
+  role = 'rm',
+  partners = [],
   onClaimLead,
   onReleaseLead,
   onMarkSignup,
+  onUpdateLead,
+  onOpenEducationLoan,
+  onOpenTeamManagement,
+  onOpenPartnerManagement,
+  showLegacyClaimedLeads = false,
   onOpenNewLead,
 }) => {
   const [internalSection, setInternalSection] = useState<AcquisitionSection>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const activeSection = controlledSection ?? internalSection;
+  const visibleNavigationItems = navigationItems
+    .filter((item) => {
+      if (item.id === 'my-claimed-leads') return showLegacyClaimedLeads;
+      if (item.id === 'zchat') return !showLegacyClaimedLeads;
+      return true;
+    })
+    .map((item) => item.id === 'my-claimed-leads' && showLegacyClaimedLeads ? { ...item, label: "My Team's Leads" } : item);
+  const renderedSection: AcquisitionSection = showLegacyClaimedLeads && activeSection === 'zchat'
+    ? 'my-claimed-leads'
+    : !showLegacyClaimedLeads && activeSection === 'my-claimed-leads'
+    ? 'zchat'
+    : activeSection;
 
   const selectSection = (section: AcquisitionSection) => {
+    if (section === 'team-management') {
+      onOpenTeamManagement?.();
+      return;
+    }
+    if (section === 'partner-management') {
+      onOpenPartnerManagement?.();
+      return;
+    }
     setInternalSection(section);
     onSectionChange?.(section);
     setMobileNavOpen(false);
@@ -102,7 +133,7 @@ export const AcquisitionCenter: React.FC<AcquisitionCenterProps> = ({
         </div>
 
         <nav aria-label="Qualification Center navigation" className="space-y-1">
-          {navigationItems.map(({ id, label, icon: Icon }) => (
+          {visibleNavigationItems.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
@@ -114,6 +145,16 @@ export const AcquisitionCenter: React.FC<AcquisitionCenterProps> = ({
               {label}
             </button>
           ))}
+          {role !== 'rm' && (
+            <>
+              <button type="button" onClick={() => selectSection('team-management')} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${activeSection === 'team-management' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                <Users className="h-4 w-4 shrink-0" />Team Management
+              </button>
+              <button type="button" onClick={() => selectSection('partner-management')} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${activeSection === 'partner-management' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                <Building2 className="h-4 w-4 shrink-0" />Partner Management
+              </button>
+            </>
+          )}
         </nav>
 
         <button
@@ -133,26 +174,41 @@ export const AcquisitionCenter: React.FC<AcquisitionCenterProps> = ({
       </aside>
 
       <section className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-        <div className="mx-auto max-w-[1500px]">
-          <div className="mb-6">
-            <div className="mb-2 text-xs font-medium text-slate-400">
-              <span>Qualification Center</span>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">{navigationItems.find((item) => item.id === activeSection)?.label}</h1>
-            <p className="mt-1 text-sm text-slate-500">{pageDescriptions[activeSection]}</p>
-          </div>
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {visibleNavigationItems.find((item) => item.id === renderedSection)?.label}
+          </h1>
+        </div>
 
-          <QualificationDashboard
+        {renderedSection === 'team-management' ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Opening Team Management…</div>
+        ) : renderedSection === 'partner-management' ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Opening Partner Management…</div>
+        ) : renderedSection === 'zchat' ? (
+          <ZChatLayout
             leads={leads}
             onSelectLead={onSelectLead}
-            activeSection={activeSection}
-            qualificationOwner={qualificationOwner}
-            onClaimLead={onClaimLead}
-            onReleaseLead={onReleaseLead}
+            onReleaseLead={onReleaseLead || (() => ({ success: false, error: 'Release is unavailable.' }))}
             onMarkSignup={onMarkSignup}
-            embedded
+            onUpdateLead={onUpdateLead}
+            onOpenEducationLoan={onOpenEducationLoan}
           />
-        </div>
+        ) : (
+          <div className="mx-auto max-w-[1500px]">
+            <QualificationDashboard
+              leads={leads}
+              onSelectLead={onSelectLead}
+              activeSection={renderedSection}
+              qualificationOwner={qualificationOwner}
+              role={role}
+              partners={partners}
+              onClaimLead={onClaimLead}
+              onReleaseLead={onReleaseLead}
+              onMarkSignup={onMarkSignup}
+              embedded
+            />
+          </div>
+        )}
       </section>
     </div>
   );

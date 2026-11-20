@@ -48,7 +48,7 @@ const MetricCard: React.FC<{
   tone: keyof typeof metricToneClasses;
 }> = ({ label, value, detail, tone }) => (
   <div className="border border-slate-200 bg-white rounded-lg p-4 shadow-sm">
-    <div className={`inline-block px-2 py-1 text-xs font-bold rounded-full mb-3 ${metricToneClasses[tone]}`}>{label}</div>
+    <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
     <div className="text-3xl font-bold text-slate-900">{value}</div>
     <div className="text-xs text-slate-600 mt-2">{detail}</div>
   </div>
@@ -188,7 +188,7 @@ export const RmDashboard: React.FC<RmDashboardProps> = ({
                 tableView === 'my-active' ? 'bg-blue-50 border-blue-300' : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <div className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full mb-3">MY ACTIVE</div>
+              <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">MY ACTIVE</div>
               <div className={`text-3xl font-bold transition-colors ${tableView === 'my-active' ? 'text-blue-600' : 'text-slate-900 group-hover:text-blue-600'}`}>
                 {totalActiveLeadsCount}
               </div>
@@ -202,7 +202,7 @@ export const RmDashboard: React.FC<RmDashboardProps> = ({
                 tableView === 'needs-action' ? 'bg-red-50 border-red-300' : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <div className="inline-block px-2 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-full mb-3">NEEDS ACTION</div>
+              <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">NEEDS ACTION</div>
               <div className={`text-3xl font-bold transition-colors ${tableView === 'needs-action' ? 'text-red-600' : 'text-slate-900 group-hover:text-red-600'}`}>
                 {pendingActionsCount}
               </div>
@@ -216,7 +216,7 @@ export const RmDashboard: React.FC<RmDashboardProps> = ({
                 tableView === 'claim-leads' ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <div className="inline-block px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full mb-3">CLAIM</div>
+              <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">CLAIM</div>
               <div className={`text-3xl font-bold transition-colors ${tableView === 'claim-leads' ? 'text-emerald-600' : 'text-slate-900 group-hover:text-emerald-600'}`}>
                 {availableClaimLeads.length}
               </div>
@@ -230,7 +230,7 @@ export const RmDashboard: React.FC<RmDashboardProps> = ({
                 tableView === 'target' ? 'bg-purple-50 border-purple-300' : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <div className="inline-block px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded-full mb-3">TARGET</div>
+              <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">TARGET</div>
               <div className={`text-3xl font-bold transition-colors ${tableView === 'target' ? 'text-purple-600' : 'text-slate-900 group-hover:text-purple-600'}`}>
                 85%
               </div>

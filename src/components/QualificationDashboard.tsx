@@ -9,7 +9,7 @@ import {
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react';
-import { StudentLead } from '../types';
+import { StudentLead, Partner } from '../types';
 import {
   getHandoffHistoryLeads,
   getMyClaimedLeads,
@@ -23,13 +23,18 @@ export type AcquisitionSection =
   | 'qualification-queue'
   | 'my-claimed-leads'
   | 'signup-pending'
-  | 'handoff-history';
+  | 'zchat'
+  | 'handoff-history'
+  | 'team-management'
+  | 'partner-management';
 
 interface QualificationDashboardProps {
   leads: StudentLead[];
   onSelectLead: (lead: StudentLead) => void;
   activeSection?: AcquisitionSection;
   qualificationOwner?: string;
+  role?: 'rm' | 'manager' | 'head';
+  partners?: Partner[];
   onClaimLead?: (lead: StudentLead) => void;
   onReleaseLead?: (lead: StudentLead) => void;
   onMarkSignup?: (lead: StudentLead) => void;
@@ -71,6 +76,11 @@ const sectionCopy: Record<
     description: 'Qualified leads awaiting confirmed signup before handoff.',
     empty: 'There are no qualified leads currently awaiting signup.',
   },
+  'zchat': {
+    title: 'My Leads',
+    description: 'Work with your claimed leads in the ZChat workspace.',
+    empty: 'You have no claimed leads to work on.',
+  },
   'handoff-history': {
     title: 'Handoff History',
     description: 'Read-only history of leads transferred to Monetization Center.',
@@ -83,12 +93,19 @@ export const QualificationDashboard: React.FC<QualificationDashboardProps> = ({
   onSelectLead,
   activeSection: controlledSection,
   qualificationOwner = 'Qualification Agent',
+  role = 'rm',
+  partners = [],
   onClaimLead,
   onReleaseLead,
   onMarkSignup,
   embedded = false,
 }) => {
   const activeSection = controlledSection ?? 'dashboard';
+  const [selectedLeadIds, setSelectedLeadIds] = React.useState<string[]>([]);
+  const isManagementRole = role !== 'rm';
+  const qualificationColumns = isManagementRole
+    ? ['checkbox', 'studentName', 'destinationCountry', 'course', 'priority', 'journeyStage', 'products', 'partnerName', 'claimStatus', 'uploadDate', 'kpiStatus']
+    : ['studentName', 'destinationCountry', 'course', 'priority', 'journeyStage', 'products'];
 
   const metrics = useMemo(() => {
     const pending = getQualificationQueueLeads(leads);
@@ -214,7 +231,11 @@ export const QualificationDashboard: React.FC<QualificationDashboardProps> = ({
             onReleaseLead={onReleaseLead}
             showSignupButton={activeSection === 'my-claimed-leads'}
             onMarkSignup={onMarkSignup}
-            showClaimOwnership
+            showClaimOwnership={isManagementRole}
+            partners={partners}
+            initialVisibleColumnKeys={qualificationColumns}
+            selectedLeadIds={isManagementRole ? selectedLeadIds : []}
+            onLeadSelectionChange={isManagementRole ? setSelectedLeadIds : undefined}
           />
         </section>
       )}

@@ -17,8 +17,8 @@ import {
 import JourneyPageHeader from './JourneyPageHeader';
 import StageNavigationSidebar from './StageNavigationSidebar';
 import StageRouter from './stages/StageRouter';
-import StageProgressionTimeline from './StageProgressionTimeline';
 import LenderManagementPanel from './LenderManagementPanel';
+import { SHARED_EDUCATION_LOAN_STAGES } from '../config/educationLoanStages';
 
 type LoanStageHistoryEntry = {
   from: LoanStage;
@@ -28,74 +28,8 @@ type LoanStageHistoryEntry = {
 };
 
 // Get stages based on loan product flow
-const getStages = (flow: LoanProductFlow): string[] => {
-  const stageNames: Record<LoanProductFlow, string[]> = {
-    [LoanProductFlow.INR_Unsecured]: [
-      'Applicant Profile',
-      'Residence & Destination',
-      'Education Details',
-      'Loan Application Details',
-      'References',
-      'Academic History',
-      'Financial Details',
-      'Document Checklist',
-      'Provider Selection',
-      'Review & Submit',
-    ],
-    [LoanProductFlow.INR_Secured]: [
-      'Applicant Profile',
-      'Residence & Destination',
-      'Education Details',
-      'Loan Application Details',
-      'Co-Applicant Details',
-      'References',
-      'Academic History',
-      'Financial Details',
-      'Collateral Details',
-      'Document Checklist',
-      'Provider Selection',
-      'Review & Submit',
-    ],
-    [LoanProductFlow.US_Cosigner]: [
-      'Applicant Profile',
-      'Residence & Destination',
-      'Education Details',
-      'Loan Application Details',
-      'Co-Applicant Details',
-      'References',
-      'Academic History',
-      'Financial Details',
-      'Document Checklist',
-      'Provider Selection',
-      'Review & Submit',
-    ],
-    [LoanProductFlow.USD_NoCoSigner_Prodigy]: [
-      'Applicant Profile',
-      'Residence & Destination',
-      'Education Details',
-      'Loan Application Details',
-      'References',
-      'Academic History',
-      'Financial Details',
-      'Document Checklist',
-      'Provider Selection',
-      'Review & Submit',
-    ],
-    [LoanProductFlow.USD_NoCoSigner_MPower]: [
-      'Applicant Profile',
-      'Residence & Destination',
-      'Education Details',
-      'Loan Application Details',
-      'References',
-      'Academic History',
-      'Financial Details',
-      'Document Checklist',
-      'Provider Selection',
-      'Review & Submit',
-    ],
-  };
-  return stageNames[flow];
-};
+const getStages = (loanType?: string): string[] =>
+  SHARED_EDUCATION_LOAN_STAGES.filter((stage) => stage !== 'Co-applicant Details' || loanType === 'Secured');
 
 interface EducationLoanJourneyPageProps {
   lead: StudentLead;
@@ -126,10 +60,11 @@ const EducationLoanJourneyPage: React.FC<EducationLoanJourneyPageProps> = ({
   // Application data
   const [applicationData, setApplicationData] = useState<any>({
     loanProductFlow,
+    loan_type: 'Unsecured',
     applicationStatus: ApplicationStatus.Draft,
   });
-  const stages = getStages(loanProductFlow);
-  const [currentStage, setCurrentStage] = useState<string>(stages[0] || 'Applicant Profile');
+  const stages = getStages(applicationData.loan_type);
+  const [currentStage, setCurrentStage] = useState<string>(stages[0] || 'University Details');
   const [stageCompletionStatus, setStageCompletionStatus] = useState<StageCompletionStatus>({});
   const [applicationStatus, setApplicationStatus] = useState<ApplicationStatus>(ApplicationStatus.Draft);
 
@@ -335,14 +270,6 @@ const EducationLoanJourneyPage: React.FC<EducationLoanJourneyPageProps> = ({
     }
   }, [stages, stageCompletionStatus]);
 
-  /**
-   * Handle calling options
-   */
-  const handleCall = useCallback((type: 'dial' | 'whatsapp' | 'sms') => {
-    // TODO: Integrate with existing calling system from LeadCallingSection
-    console.log(`Call type: ${type}, Lead: ${lead.studentName}`);
-  }, [lead.studentName]);
-
   // ============================================================================
   // JOURNEY FLOW HANDLERS: 7-Stage Progression
   // ============================================================================
@@ -513,44 +440,19 @@ const EducationLoanJourneyPage: React.FC<EducationLoanJourneyPageProps> = ({
         currentStageIndex={currentIndex}
         totalStages={stages.length}
         onBack={onBack}
-        onCall={handleCall}
       />
 
-      {/* JOURNEY FLOW PANELS: Stage progression + Lender coordination */}
-      <div className="max-w-7xl mx-auto w-full px-4 pt-4 sm:px-6">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Journey Overview
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Loan progression and lender coordination
-            </p>
-          </div>
-          <button
-            onClick={() => setShowJourneyPanel(v => !v)}
-            className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-          >
-            {showJourneyPanel ? 'Hide' : 'Show'}
-          </button>
-        </div>
-        {showJourneyPanel && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
-            <StageProgressionTimeline
-              currentStage={loanStage}
-              stageHistory={stageHistory}
-              onAdvanceStage={handleAdvanceLoanStage}
-            />
-            <LenderManagementPanel
-              loanId={applicationId || opportunityId}
-              lenders={lenders}
-              onAddLender={handleAddLender}
-              onUpdateStatus={handleUpdateLenderStatus}
-              onRemoveLender={handleRemoveLender}
-            />
-          </div>
-        )}
+      {/* LENDER DECISIONS */}
+      <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6">
+        <LenderManagementPanel
+          loanId={applicationId || opportunityId}
+          lenders={lenders}
+          onAddLender={handleAddLender}
+          onUpdateStatus={handleUpdateLenderStatus}
+          onRemoveLender={handleRemoveLender}
+        />
       </div>
+
 
       {/* MAIN CONTENT */}
       <div className="flex-1 flex gap-4 max-w-7xl mx-auto w-full px-4 py-4 sm:px-6">

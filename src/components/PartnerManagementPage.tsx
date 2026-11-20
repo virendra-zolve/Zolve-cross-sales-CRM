@@ -135,7 +135,7 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
       <div className="grid grid-cols-5 gap-3">
         {/* Total Partners */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full mb-3">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             TOTAL
           </div>
           <div className="text-3xl font-bold text-slate-900">{metrics.partnerCount}</div>
@@ -144,7 +144,7 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
 
         {/* Active Partners */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="inline-block px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full mb-3">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             ACTIVE
           </div>
           <div className="text-3xl font-bold text-slate-900">{metrics.activePartners}</div>
@@ -153,7 +153,7 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
 
         {/* Total Leads */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="inline-block px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded-full mb-3">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             LEADS
           </div>
           <div className="text-3xl font-bold text-slate-900">{metrics.totalLeads}</div>
@@ -162,7 +162,7 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
 
         {/* Converted */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="inline-block px-2 py-1 bg-orange-100 text-orange-700 text-xs font-bold rounded-full mb-3">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             CONVERTED
           </div>
           <div className="text-3xl font-bold text-slate-900">{metrics.totalConverted}</div>
@@ -171,7 +171,7 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
 
         {/* Conversion Rate */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="inline-block px-2 py-1 bg-indigo-100 text-indigo-700 text-xs font-bold rounded-full mb-3">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             RATE
           </div>
           <div className="text-3xl font-bold text-slate-900">{metrics.conversionRate}%</div>

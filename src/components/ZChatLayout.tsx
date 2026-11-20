@@ -222,14 +222,7 @@ export const ZChatLayout: React.FC<ZChatLayoutProps> = ({
       {/* Claimed leads */}
       <aside className="flex w-[280px] shrink-0 flex-col border-r border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-lg font-bold tracking-tight">ZChat</p>
-              <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">Claimed leads</p>
-            </div>
-            <MessageCircle className="h-5 w-5 text-emerald-600" />
-          </div>
-          <div className="relative mt-4">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search leads" className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs outline-none focus:border-slate-400" />
           </div>
@@ -255,16 +248,13 @@ export const ZChatLayout: React.FC<ZChatLayoutProps> = ({
             <div className="p-5 text-center text-xs text-slate-500">No claimed leads found.</div>
           ) : filteredLeads.map((lead) => (
             <button key={lead.id} type="button" onClick={() => selectLead(lead)} className={`flex w-full gap-3 border-b border-slate-100 px-4 py-3 text-left transition-colors ${selectedLead?.id === lead.id ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">{lead.studentName.slice(0, 1).toUpperCase()}</div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs font-semibold text-slate-900">{lead.studentName}</span>
                   <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${getLeadPriority(lead) === 'High' ? 'bg-red-100 text-red-700' : getLeadPriority(lead) === 'Medium' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>{getLeadPriority(lead)}</span>
                 </div>
-                <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500">
-                  <span className="truncate">{lead.intake || 'No intake'}</span>
-                  <span>·</span>
-                  <span className="truncate">{lead.destinationCountry || 'No country'}</span>
+                <div className="mt-1 truncate text-[10px] text-slate-500">
+                  {lead.intake || 'No intake'} · {lead.destinationCountry || 'No country'}
                 </div>
               </div>
             </button>

@@ -8,7 +8,7 @@ import {
   Check,
   Undo2,
 } from 'lucide-react';
-import { StudentLead, KPIStatus, CallingStatus, Partner, ProductOpportunity } from '../types';
+import { StudentLead, KPIStatus, CallingStatus, Partner, ProductOpportunity, TeamMember } from '../types';
 import { getLeadClaimOwner } from '../utils/monetizationHelpers';
 
 export interface LeadOpportunityRow {
@@ -38,9 +38,11 @@ interface LeadTableProps {
   kpiFilterLabel?: string;
   onClearKpiFilter?: () => void;
   enableColumnFilter?: boolean;
-  mode?: 'lead' | 'partner';
+  mode?: 'lead' | 'partner' | 'team';
   partners?: Partner[];
+  teamMembers?: TeamMember[];
   onSelectPartner?: (partner: Partner) => void;
+  onSelectTeamMember?: (member: TeamMember) => void;
   selectedLeadIds?: string[];
   onLeadSelectionChange?: (selectedIds: string[]) => void;
   onBulkAssign?: (selectedIds: string[]) => void;
@@ -51,6 +53,7 @@ interface LeadTableProps {
   showSignupButton?: boolean;
   onMarkSignup?: (lead: StudentLead) => void;
   showClaimOwnership?: boolean;
+  initialVisibleColumnKeys?: string[];
 }
 
 export const LeadTable: React.FC<LeadTableProps> = ({
@@ -62,7 +65,9 @@ export const LeadTable: React.FC<LeadTableProps> = ({
   onClearKpiFilter,
   mode = 'lead',
   partners = [],
+  teamMembers = [],
   onSelectPartner,
+  onSelectTeamMember,
   selectedLeadIds = [],
   onLeadSelectionChange,
   onBulkAssign,
@@ -73,6 +78,7 @@ export const LeadTable: React.FC<LeadTableProps> = ({
   showSignupButton = false,
   onMarkSignup,
   showClaimOwnership = false,
+  initialVisibleColumnKeys,
 }) => {
   const [sortBy, setSortBy] = useState<'nextCall' | 'name'>('nextCall');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -90,6 +96,8 @@ export const LeadTable: React.FC<LeadTableProps> = ({
     { key: 'sourceCode', label: 'Source Code', visible: false, category: 'core' },
     { key: 'bdeCode', label: 'BDE Code', visible: false, category: 'core' },
     { key: 'partnerCode', label: 'Partner Code', visible: false, category: 'core' },
+    { key: 'partnerName', label: 'Partner Name', visible: false, category: 'ownership' },
+    { key: 'uploadDate', label: 'Upload Date', visible: false, category: 'core' },
 
     // Personal Information
     { key: 'studentName', label: 'Student Name', visible: true, category: 'core' },
@@ -180,13 +188,27 @@ export const LeadTable: React.FC<LeadTableProps> = ({
     { key: 'status', label: 'Status', visible: true },
   ];
 
-  const defaultColumns = mode === 'partner' ? defaultPartnerColumns : defaultLeadColumns;
+  const defaultTeamColumns: ColumnConfig[] = [
+    { key: 'teamMember', label: 'Team Member', visible: true },
+    { key: 'role', label: 'Role', visible: true },
+    { key: 'location', label: 'Location', visible: true },
+    { key: 'leadsAssigned', label: 'Leads Assigned', visible: true },
+    { key: 'target', label: 'Target', visible: true },
+    { key: 'capacity', label: 'Capacity', visible: true },
+    { key: 'manager', label: 'Manager', visible: true },
+    { key: 'status', label: 'Status', visible: true },
+  ];
+
+  const defaultColumns = mode === 'partner' ? defaultPartnerColumns : mode === 'team' ? defaultTeamColumns : defaultLeadColumns;
   const [columns, setColumns] = useState<ColumnConfig[]>(() =>
-    defaultColumns.map((column) =>
-      showClaimOwnership && (column.key === 'claimStatus' || column.key === 'leadOwner')
-        ? { ...column, visible: true }
-        : column
-    )
+    defaultColumns.map((column) => ({
+      ...column,
+      visible: initialVisibleColumnKeys
+        ? initialVisibleColumnKeys.includes(column.key)
+        : showClaimOwnership && (column.key === 'claimStatus' || column.key === 'leadOwner')
+          ? true
+          : column.visible,
+    }))
   );
   const isOpportunityMode = mode === 'lead' && opportunityMode;
 
@@ -228,6 +250,14 @@ export const LeadTable: React.FC<LeadTableProps> = ({
         const comparison = left.localeCompare(right);
         return sortOrder === 'asc' ? comparison : -comparison;
       });
+    }
+
+    if (mode === 'team') {
+      return teamMembers.filter((member) => {
+        if (!tableSearch.trim()) return true;
+        const query = tableSearch.toLowerCase();
+        return [member.name, member.email, member.role, member.location, member.managerName || ''].some((value) => value.toLowerCase().includes(query));
+      }).sort((a, b) => sortOrder === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name)) as any;
     }
 
     if (mode === 'partner' && partners.length > 0) {
@@ -349,12 +379,20 @@ export const LeadTable: React.FC<LeadTableProps> = ({
 
   const renderAdditionalColumnData = (lead: StudentLead, columnKey: string) => {
     switch(columnKey) {
-      case 'course':
-        return <span className="text-slate-700">{lead.course || '—'}</span>;
+      case 'partnerName':
+        return <span className="text-slate-700">{partners.find((partner) => partner.partnerCode === lead.partnerCode)?.businessName || lead.partnerCode || '—'}</span>;
+      case 'uploadDate': {
+        const uploadDate = new Date(lead.createdAt);
+        return <span className="text-slate-700">{Number.isNaN(uploadDate.getTime()) ? lead.createdAt || '—' : uploadDate.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</span>;
+      }
       case 'noOfAttempts':
         return <span className="text-slate-700 font-medium">{lead.noOfAttempts}</span>;
       case 'lastCallOutcome':
         return <span className="text-slate-700">{lead.lastCallOutcome || '—'}</span>;
+      case 'destinationCountry':
+        return <span className="text-slate-700">{lead.destinationCountry || 'Undecided'}</span>;
+      case 'course':
+        return <span className="text-slate-700">{lead.course || 'Undecided Program'}</span>;
       case 'priority':
         // Calculate priority based on SLA status and calling status
         let score = 0;
@@ -514,7 +552,7 @@ export const LeadTable: React.FC<LeadTableProps> = ({
           </div>
 
           {/* Lead Count */}
-          <span className="text-xs text-slate-500 font-medium whitespace-nowrap">{filteredLeads.length} {mode === 'partner' ? 'partners' : 'leads'}</span>
+          <span className="text-xs text-slate-500 font-medium whitespace-nowrap">{filteredLeads.length} {mode === 'partner' ? 'partners' : mode === 'team' ? 'team members' : 'leads'}</span>
 
           {/* Active Filter Pill */}
           {kpiFilterLabel && (
@@ -636,6 +674,8 @@ export const LeadTable: React.FC<LeadTableProps> = ({
                 else if (col.key === 'kpiStatus') width = 'min-w-[120px]';
                 else if (col.key === 'leadStatus') width = 'min-w-[120px]';
                 else if (col.key === 'claimStatus') width = 'min-w-[120px]';
+                else if (col.key === 'partnerName') width = 'min-w-[160px]';
+                else if (col.key === 'uploadDate') width = 'min-w-[120px]';
   const visibleColumns = columns.filter((column) => column.visible);
 
                 // Checkbox column header
@@ -751,7 +791,7 @@ export const LeadTable: React.FC<LeadTableProps> = ({
             {filteredLeads.length === 0 ? (
               <tr>
                 <td colSpan={isOpportunityMode ? 7 : visibleColumns.length + 1} className="py-12 text-center text-slate-400">
-                  No {mode === 'partner' ? 'partners' : 'leads'} found matching current filter
+                  No {mode === 'partner' ? 'partners' : mode === 'team' ? 'team members' : 'leads'} found matching current filter
                 </td>
               </tr>
             ) : isOpportunityMode ? (
@@ -791,6 +831,19 @@ export const LeadTable: React.FC<LeadTableProps> = ({
               ))
             ) : (
               filteredLeads.map((item: any) => {
+                if (mode === 'team') {
+                  const member = item as TeamMember;
+                  const memberLeads = leads.filter((lead) => lead.leadOwner === member.name || lead.leadOwner === member.id);
+                  return (
+                    <tr key={member.id} className="hover:bg-slate-50/70 transition-colors group">
+                      {visibleColumns.map((column) => {
+                        const value = column.key === 'teamMember' ? member.name : column.key === 'role' ? member.role : column.key === 'location' ? member.location : column.key === 'leadsAssigned' ? memberLeads.length : column.key === 'target' ? member.monthlyTarget : column.key === 'capacity' ? `${member.capacityPercent}%` : column.key === 'manager' ? member.managerName || '—' : member.status;
+                        return <td key={column.key} className="py-3 px-4 text-slate-700 cursor-pointer" onClick={() => onSelectTeamMember?.(member)}>{column.key === 'teamMember' ? <span className="font-semibold text-slate-900">{value}</span> : value}</td>;
+                      })}
+                      <td className="py-3 px-4 text-right"><button type="button" onClick={() => onSelectTeamMember?.(member)} className="p-1 text-slate-400 hover:text-slate-700"><ChevronRight className="h-4 w-4" /></button></td>
+                    </tr>
+                  );
+                }
                 if (mode === 'partner') {
                   const partner = item as Partner;
                   return (

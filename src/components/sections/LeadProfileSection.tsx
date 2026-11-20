@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StudentLead, FundingPlan } from '../../types';
+import { StudentLead } from '../../types';
 
 interface LeadProfileSectionProps {
   lead: StudentLead;
@@ -8,7 +8,6 @@ interface LeadProfileSectionProps {
 }
 
 const DEGREE_TYPES = ['Masters', 'Bachelors', 'Diploma', 'Certificate', 'Other'];
-const INTAKE_OPTIONS = ['Fall 2024', 'Spring 2025', 'Fall 2025', 'Spring 2026', 'Fall 2026', 'Spring 2027', 'Fall 2027'];
 const TESTS = ['IELTS', 'TOEFL', 'PTE', 'GRE', 'GMAT', 'SAT', 'ACT', 'Other'];
 const COUNTRIES = [
   'USA', 'Canada', 'UK', 'Australia', 'Germany', 'France', 'Netherlands', 'Switzerland',
@@ -23,7 +22,6 @@ const JOURNEY_STAGES = [
   'Pre-Test', 'Test Preparation', 'Counseling', 'Application', 'Admission Confirmed',
   'Pre-Departure', 'Visa', 'Travel', 'Post-Arrival', 'Other', 'Unknown'
 ];
-const FUNDING_PLANS: FundingPlan[] = ['Will Need Loan', 'Self Fund', 'Unknown'];
 
 export const LeadProfileSection: React.FC<LeadProfileSectionProps> = ({
   lead,
@@ -77,39 +75,8 @@ export const LeadProfileSection: React.FC<LeadProfileSectionProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Basic Info - Compact */}
-      <div className="bg-white rounded-lg border border-slate-200 p-4">
-        <div className="inline-block px-3 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-full mb-4">IDENTITY</div>
-        <div className="grid grid-cols-4 gap-2 text-xs">
-          <div>
-            <label className="text-[10px] text-slate-500 font-medium block mb-1">Lead ID</label>
-            <input type="text" disabled value={lead.id} className="w-full p-1.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-mono text-xs" />
-          </div>
-          <div>
-            <label className="text-[10px] text-slate-500 font-medium block mb-1">Name</label>
-            <input type="text" value={lead.studentName} onChange={(e) => onUpdate('studentName', e.target.value)} className="w-full p-1.5 bg-white border border-slate-200 rounded" />
-          </div>
-          <div>
-            <label className="text-[10px] text-slate-500 font-medium block mb-1">Mobile</label>
-            <div className="flex gap-1">
-              <select value={lead.mobileCountryCode} onChange={(e) => onUpdate('mobileCountryCode', e.target.value)} className="w-14 p-1.5 bg-slate-50 border border-slate-200 rounded text-xs">
-                <option value="91">+91</option>
-                <option value="1">+1</option>
-              </select>
-              <input type="text" value={lead.mobileNumber} onChange={(e) => onUpdate('mobileNumber', e.target.value)} className="flex-1 p-1.5 bg-white border border-slate-200 rounded font-mono text-xs" />
-            </div>
-          </div>
-          <div>
-            <label className="text-[10px] text-slate-500 font-medium block mb-1">Email</label>
-            <input type="email" value={lead.email} onChange={(e) => onUpdate('email', e.target.value)} className="w-full p-1.5 bg-white border border-slate-200 rounded font-mono text-xs" />
-          </div>
-        </div>
-      </div>
-
       {/* Study Plan - Main Focus */}
       <div className="bg-white rounded-lg border border-slate-200 p-4">
-        <div className="inline-block px-4 py-2 bg-blue-100 text-blue-700 text-sm font-bold rounded-full mb-4">STUDY PLAN & FUNDING</div>
-        
         <div className="space-y-4">
           {/* Row 1: Degree & Program */}
           <div className="grid grid-cols-2 gap-4">
@@ -128,7 +95,6 @@ export const LeadProfileSection: React.FC<LeadProfileSectionProps> = ({
 
           {/* Row 2: Destinations */}
           <div className="pt-4 border-t border-slate-200">
-            <div className="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full mb-3">DESTINATIONS</div>
             <h4 className="text-lg font-bold text-slate-900 mb-4">Where do they want to go?</h4>
             <div className="grid grid-cols-2 gap-4">
               {/* Countries */}
@@ -240,7 +206,6 @@ export const LeadProfileSection: React.FC<LeadProfileSectionProps> = ({
             </div>
           </div>
           <div className="pt-4 border-t border-slate-200">
-            <div className="inline-block px-3 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded-full mb-3">JOURNEY</div>
             <h4 className="text-lg font-bold text-slate-900 mb-3">Where are they in the journey?</h4>
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
               {/* Visual Timeline */}
@@ -291,7 +256,6 @@ export const LeadProfileSection: React.FC<LeadProfileSectionProps> = ({
 
           {/* Tests with Booking Status Toggle */}
           <div className="pt-4 border-t border-slate-200">
-            <div className="inline-block px-3 py-1 bg-orange-100 text-orange-700 text-xs font-bold rounded-full mb-3">TESTS</div>
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-lg font-bold text-slate-900">Which tests are you taking?</h4>
               <button onClick={() => setShowTestsDropdown(!showTestsDropdown)} className="text-sm text-blue-600 font-bold cursor-pointer hover:text-blue-700">
@@ -397,7 +361,6 @@ export const LeadProfileSection: React.FC<LeadProfileSectionProps> = ({
 
           {/* Row 4: Final Country & University */}
           <div className="pt-4 border-t border-slate-200">
-            <div className="inline-block px-3 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-full mb-3">DECISIONS</div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-xs text-slate-600 font-bold block mb-2 uppercase tracking-wide">Final Country</label>

@@ -62,7 +62,7 @@ export const BdeDashboard: React.FC<BdeDashboardProps> = ({
       <div className="grid grid-cols-5 gap-3">
         {/* Card 1: Active Partners */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm hover:border-slate-300 transition-all cursor-pointer group">
-          <div className="inline-block px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full mb-3">ACTIVE</div>
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">ACTIVE</div>
           <div className="text-3xl font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
             {metrics.activePartners}
           </div>
@@ -70,8 +70,8 @@ export const BdeDashboard: React.FC<BdeDashboardProps> = ({
         </div>
 
         {/* Card 2: Pending Approval */}
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 shadow-sm hover:border-yellow-300 transition-all cursor-pointer group">
-          <div className="inline-block px-2 py-1 bg-yellow-100 text-yellow-700 text-xs font-bold rounded-full mb-3">PENDING</div>
+        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm hover:border-slate-300 transition-all cursor-pointer group">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">PENDING</div>
           <div className="text-3xl font-bold text-slate-900 group-hover:text-yellow-600 transition-colors">
             {metrics.pendingApproval}
           </div>
@@ -80,7 +80,7 @@ export const BdeDashboard: React.FC<BdeDashboardProps> = ({
 
         {/* Card 3: Total Leads Generated */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm hover:border-slate-300 transition-all cursor-pointer group">
-          <div className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full mb-3">GENERATED</div>
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">GENERATED</div>
           <div className="text-3xl font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
             {metrics.totalLeadsGenerated}
           </div>
@@ -89,7 +89,7 @@ export const BdeDashboard: React.FC<BdeDashboardProps> = ({
 
         {/* Card 4: Leads Converted */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm hover:border-slate-300 transition-all cursor-pointer group">
-          <div className="inline-block px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded-full mb-3">CONVERTED</div>
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">CONVERTED</div>
           <div className="text-3xl font-bold text-slate-900 group-hover:text-purple-600 transition-colors">
             {metrics.totalConverted}
           </div>
@@ -98,7 +98,7 @@ export const BdeDashboard: React.FC<BdeDashboardProps> = ({
 
         {/* Card 5: Conversion Rate */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm hover:border-slate-300 transition-all cursor-pointer group">
-          <div className="inline-block px-2 py-1 bg-orange-100 text-orange-700 text-xs font-bold rounded-full mb-3">CONVERSION</div>
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">CONVERSION</div>
           <div className="text-3xl font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
             {metrics.conversionRate}%
           </div>

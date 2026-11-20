@@ -35,7 +35,7 @@ interface LeadDetailViewProps {
   onOpenEducationLoan?: (lead: StudentLead) => void;
 }
 
-type MenuSection = 'all-profile' | 'notes' | 'academic' | 'assignments' | 'documents' | 'products' | 'product-detail';
+type MenuSection = 'profile' | 'notes' | 'academic' | 'assignments' | 'documents' | 'products' | 'product-detail';
 
 const JOURNEY_STAGES: JourneyStage[] = [
   'Pre-Test', 'Test Preparation', 'Counseling', 'Application',
@@ -57,7 +57,7 @@ export const LeadDetailView: React.FC<LeadDetailViewProps> = ({
   onOpenEducationLoan,
 }) => {
   const [draftLead, setDraftLead] = useState<StudentLead>(() => JSON.parse(JSON.stringify(lead)));
-  const [currentSection, setCurrentSection] = useState<MenuSection>('all-profile');
+  const [currentSection, setCurrentSection] = useState<MenuSection>('profile');
   const [selectedProduct, setSelectedProduct] = useState<MasterProduct | null>(null);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [targetAssignee, setTargetAssignee] = useState<string>(lead.leadOwner || 'Vikas');
@@ -390,7 +390,7 @@ export const LeadDetailView: React.FC<LeadDetailViewProps> = ({
         <div className="w-48 bg-white border-r border-slate-200 overflow-y-auto flex flex-col">
           <div className="p-3 space-y-1">
             {[
-              { id: 'all-profile' as MenuSection, label: 'All Profile', icon: Users },
+              { id: 'profile' as MenuSection, label: 'Study Plan', icon: Users },
               { id: 'notes' as MenuSection, label: 'Notes & Activity', icon: FileText },
               { id: 'academic' as MenuSection, label: 'Academic Profile', icon: BookOpen },
               { id: 'assignments' as MenuSection, label: 'Assignment Logs', icon: LogIn },
@@ -459,7 +459,7 @@ export const LeadDetailView: React.FC<LeadDetailViewProps> = ({
 
         {/* MAIN CONTENT AREA */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          {currentSection === 'all-profile' && (
+          {currentSection === 'profile' && (
             <div className="space-y-4">
               {/* Student Profile Card */}
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3.5">

@@ -166,7 +166,7 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
                 <button
                   key={product.id}
                   onClick={onOpenEducationLoan}
-                  className="w-full bg-gradient-to-br from-blue-50 to-slate-50 rounded-xl border border-blue-200 p-4 shadow-xs hover:shadow-md hover:border-blue-300 cursor-pointer transition-all text-left"
+                  className="w-full rounded-xl border border-slate-200 bg-white p-4 shadow-xs hover:shadow-md hover:border-slate-300 cursor-pointer transition-all text-left"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">

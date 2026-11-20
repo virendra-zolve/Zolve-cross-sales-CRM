@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { ArrowLeft, Clock, CheckCircle2, Phone, MessageCircle, Mail } from 'lucide-react';
+import { ArrowLeft, Clock, CheckCircle2 } from 'lucide-react';
 import { ApplicationStatus, LoanProductFlow } from '../types/normalized';
 
 interface JourneyPageHeaderProps {
@@ -9,7 +9,6 @@ interface JourneyPageHeaderProps {
   currentStageIndex: number;
   totalStages: number;
   onBack: () => void;
-  onCall: (type: 'dial' | 'whatsapp' | 'sms') => void;
 }
 
 /**
@@ -28,7 +27,6 @@ const JourneyPageHeader: React.FC<JourneyPageHeaderProps> = ({
   currentStageIndex,
   totalStages,
   onBack,
-  onCall,
 }) => {
   const progressPercent = ((currentStageIndex + 1) / totalStages) * 100;
 
@@ -112,33 +110,6 @@ const JourneyPageHeader: React.FC<JourneyPageHeaderProps> = ({
             </div>
           </div>
 
-          {/* Calling options - always visible */}
-          <div className="flex items-center gap-2 flex-shrink-0" title="Communication options">
-            <button
-              onClick={() => onCall('dial')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
-              title="Dial applicant"
-            >
-              <Phone className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Dial</span>
-            </button>
-            <button
-              onClick={() => onCall('whatsapp')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
-              title="Send WhatsApp message"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">WhatsApp</span>
-            </button>
-            <button
-              onClick={() => onCall('sms')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
-              title="Send SMS"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">SMS</span>
-            </button>
-          </div>
         </div>
       </div>
     </div>

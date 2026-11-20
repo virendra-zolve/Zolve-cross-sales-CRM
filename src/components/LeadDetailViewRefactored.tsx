@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ArrowLeft, Save, Phone, ChevronDown, CheckCircle2, XCircle, Clock, UserRound } from 'lucide-react';
+import { Save, Phone, ChevronDown, CheckCircle2, XCircle, Clock, UserRound, MessageCircle } from 'lucide-react';
 import { StudentLead, MasterProduct, ProductOpportunityStatus, ActivityItem, QualificationStatus } from '../types';
 
 type DisqualificationReason = 'Not Interested' | 'Invalid Number' | 'Wrong Lead' | 'Other';
@@ -16,7 +16,10 @@ interface LeadDetailViewRefactoredProps {
   lead: StudentLead;
   onBack: () => void;
   onUpdateLead: (updatedLead: StudentLead) => void;
+  onClaimLead?: (lead: StudentLead) => { success: boolean; error?: string };
   onOpenEducationLoan?: (lead: StudentLead) => void;
+  onOpenZChat?: () => void;
+  detailContext?: 'qualification' | 'monetization';
   readOnly?: boolean;
 }
 
@@ -26,7 +29,10 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
   lead,
   onBack,
   onUpdateLead,
+  onClaimLead,
   onOpenEducationLoan,
+  onOpenZChat,
+  detailContext = 'qualification',
   readOnly = false,
 }) => {
   const [draftLead, setDraftLead] = useState<StudentLead>(JSON.parse(JSON.stringify(lead)));
@@ -210,6 +216,15 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
     });
   };
 
+  const activeProducts = draftLead.productOpportunities
+    .filter((product) => draftLead.masterProducts?.[product.product])
+    .map((product) => product.product);
+  const displayIdentifier = detailContext === 'monetization'
+    ? (draftLead.customerId && draftLead.customerId !== 'na' ? draftLead.customerId : `CUST-${draftLead.id}`)
+    : draftLead.id;
+  const identifierLabel = detailContext === 'monetization' ? 'User ID' : 'Lead ID';
+  const isUnclaimed = draftLead.claimStatus !== 'Claimed' && !draftLead.acquireLifecycle?.owner;
+
   const menuItems = [
     { id: 'profile' as MenuSection, label: 'Study Plan' },
     { id: 'academic' as MenuSection, label: 'Academic' },
@@ -223,37 +238,31 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
   return (
     <div className="space-y-4 text-slate-900">
       {/* Lead header card */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-        <div className="space-y-3">
-          {/* Top Row: Back button + Student Name/ID + Call button */}
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3 flex-1">
-              <button
-                onClick={onBack}
-                className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to Leads
-              </button>
-              <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
-                <UserRound className="w-7 h-7" />
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                <UserRound className="h-6 w-6" />
               </div>
-              <div className="flex-1">
-                <div className="text-xl font-bold text-slate-900">{draftLead.studentName}</div>
-                <div className="text-sm text-slate-500 font-mono">{draftLead.id}</div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl font-bold text-slate-900">{draftLead.studentName}</h1>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  {identifierLabel}: <span className="font-mono text-slate-700">{displayIdentifier}</span>
+                </p>
               </div>
             </div>
 
-            {/* Right side: Lead Status + Call button + Save controls */}
-            <div className="flex items-center gap-2">
-              {/* Lead Status dropdown */}
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase">Lead Status</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+                <span className="text-[11px] font-semibold uppercase text-slate-500">Lead Status</span>
                 <select
                   value={draftLead.leadStatus}
                   disabled={readOnly}
                   onChange={(e) => handleUpdateDraftField('leadStatus', e.target.value as StudentLead['leadStatus'])}
-                  className={`text-xs font-semibold bg-transparent focus:outline-none cursor-pointer ${
+                  className={`cursor-pointer bg-transparent text-xs font-semibold focus:outline-none ${
                     draftLead.leadStatus === 'Active'
                       ? 'text-emerald-700'
                       : draftLead.leadStatus === 'Closed'
@@ -266,70 +275,68 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
                   <option value="Archived">Archived</option>
                 </select>
               </div>
-
-              {!readOnly && (
+              {onOpenZChat && (
                 <button
-                  onClick={() => setIsCallStatusModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer transition-colors whitespace-nowrap"
+                  type="button"
+                  onClick={onOpenZChat}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
                 >
-                  <Phone className="w-4 h-4" />
-                  <span>Update Call Status</span>
+                  <MessageCircle className="h-4 w-4" />
+                  Open ZChat
                 </button>
               )}
-
+              {!readOnly && isUnclaimed && onClaimLead && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const result = onClaimLead(draftLead);
+                    if (result.success) {
+                      setDraftLead((previous) => ({
+                        ...previous,
+                        claimStatus: 'Claimed',
+                        acquireLifecycle: previous.acquireLifecycle
+                          ? { ...previous.acquireLifecycle, owner: CURRENT_RM }
+                          : previous.acquireLifecycle,
+                      }));
+                    }
+                  }}
+                  className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+                >
+                  Claim
+                </button>
+              )}
               {!readOnly && isDirty && (
-                <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg ml-2">
+                <div className="ml-2 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5">
                   <span className="text-xs font-semibold text-amber-800">⚠ Unsaved</span>
-                  <button
-                    onClick={handleDiscardChanges}
-                    className="text-xs text-slate-600 hover:underline cursor-pointer font-medium"
-                  >
-                    Discard
-                  </button>
-                  <button
-                    onClick={handleSaveChanges}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1E40AF] rounded-md cursor-pointer"
-                  >
-                    <Save className="w-3.5 h-3.5" />
+                  <button onClick={handleDiscardChanges} className="cursor-pointer text-xs font-medium text-slate-600 hover:underline">Discard</button>
+                  <button onClick={handleSaveChanges} className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#2563EB] px-3 py-1 text-xs font-bold text-white hover:bg-[#1E40AF]">
+                    <Save className="h-3.5 w-3.5" />
                     Save
                   </button>
                 </div>
               )}
               {saveSuccessMessage && (
-                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-lg">
-                  {saveSuccessMessage}
-                </span>
+                <span className="rounded-lg bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{saveSuccessMessage}</span>
               )}
             </div>
           </div>
 
-          {/* Counselor Snapshot: Most Important Info */}
-          <div className="flex items-center gap-3 text-xs bg-gradient-to-r from-blue-50 to-slate-50 border border-blue-100 rounded-lg p-2.5 overflow-x-auto">
-            <div className="flex items-center gap-1 whitespace-nowrap">
-              <span className="text-slate-500 font-medium">📞</span>
-              <span className="font-mono text-slate-900">{draftLead.mobileCountryCode}{draftLead.mobileNumber}</span>
+          <div className="grid gap-3 border-t border-slate-100 pt-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Email</p>
+              <p className="mt-1 truncate text-slate-800">{draftLead.email || 'Not set'}</p>
             </div>
-            <div className="w-px h-5 bg-slate-300"></div>
-            <div className="flex items-center gap-1 whitespace-nowrap">
-              <span className="text-slate-500 font-medium">🎓</span>
-              <span className="font-semibold text-slate-900">{draftLead.course || 'Not set'}</span>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Phone</p>
+              <p className="mt-1 font-mono text-slate-800">{draftLead.mobileCountryCode} {draftLead.mobileNumber}</p>
             </div>
-            <div className="w-px h-5 bg-slate-300"></div>
-            <div className="flex items-center gap-1 whitespace-nowrap">
-              <span className="text-slate-500 font-medium">🌍</span>
-              <span className="font-semibold text-slate-900">{draftLead.destinationCountry || 'Not set'}</span>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Study plan</p>
+              <p className="mt-1 text-slate-800">{draftLead.destinationCountry || 'Not set'} · {draftLead.intake || 'No intake'}</p>
             </div>
-            <div className="w-px h-5 bg-slate-300"></div>
-            <div className="flex items-center gap-1 whitespace-nowrap">
-              <span className="text-slate-500 font-medium">📅</span>
-              <span className="font-semibold text-slate-900">{draftLead.intake || 'Not set'}</span>
-            </div>
-            <div className="w-px h-5 bg-slate-300"></div>
-            <div className="flex items-center gap-1 whitespace-nowrap">
-              <span className="text-slate-500 font-medium">📍</span>
-              <span className={`font-bold ${draftLead.journeyStage === 'Unknown' ? 'text-slate-600' : 'text-blue-700'}`}>
-                {draftLead.journeyStage}
-              </span>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Active products</p>
+              <p className="mt-1 text-slate-800">{activeProducts.length ? activeProducts.join(', ') : 'None'}</p>
             </div>
           </div>
         </div>

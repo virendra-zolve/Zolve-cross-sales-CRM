@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   BriefcaseBusiness,
-  ChevronRight,
+  Building2,
   CreditCard,
   Inbox,
   Landmark,
@@ -9,21 +9,24 @@ import {
   Menu,
   MessageCircle,
   PackageOpen,
+  Users,
   X,
 } from 'lucide-react';
 import { MasterProduct, StudentLead } from '../types';
 import { LeadTable } from './LeadTable';
 import { ZChatLayout } from './ZChatLayout';
 import { RmDashboard } from './RmDashboard';
+import { HeadDashboard } from './HeadDashboard';
 import {
   CURRENT_RM,
   MONETIZATION_PRODUCTS,
   getAvailableLeads,
+  getLeadClaimOwner,
   getOwnedLeads,
 } from '../utils/monetizationHelpers';
 import { isMonetizationEligible } from '../utils/acquireHelpers';
 
-export type MonetizationSection = 'dashboard' | 'lead-pool' | 'my-leads' | 'zchat' | MasterProduct;
+export type MonetizationSection = 'dashboard' | 'lead-pool' | 'my-leads' | 'zchat' | 'team-management' | 'partner-management' | MasterProduct;
 
 interface MonetizationCenterProps {
   leads: StudentLead[];
@@ -38,6 +41,11 @@ interface MonetizationCenterProps {
   onOpenNewLead: () => void;
   onOpenBulkUpload: () => void;
   onViewAllLeads: (filter?: string) => void;
+  onOpenTeamManagement?: () => void;
+  onOpenPartnerManagement?: () => void;
+  partners?: import('../types').Partner[];
+  teamMembers?: import('../types').TeamMember[];
+  roleLevel?: 'rm' | 'manager' | 'head';
 }
 
 const primaryItems: Array<{ id: MonetizationSection; label: string; icon: React.ElementType }> = [
@@ -74,14 +82,32 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
   onOpenNewLead,
   onOpenBulkUpload,
   onViewAllLeads,
+  onOpenTeamManagement,
+  onOpenPartnerManagement,
+  partners = [],
+  teamMembers = [],
+  roleLevel = 'rm',
 }) => {
   const [internalSection, setInternalSection] = useState<MonetizationSection>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const activeSection = controlledSection ?? internalSection;
+  const requestedSection = controlledSection ?? internalSection;
+  const activeSection: MonetizationSection = roleLevel !== 'rm' && requestedSection === 'zchat' ? 'dashboard' : requestedSection;
+  const workspaceItems = primaryItems
+    .filter(({ id }) => roleLevel === 'rm' ? id !== 'my-leads' : id !== 'zchat')
+    .map((item) => item.id === 'zchat' && roleLevel === 'rm' ? { ...item, label: 'My Leads' } : item);
+  const sectionTitle = activeSection === 'my-leads' && roleLevel !== 'rm'
+    ? "My Team's Leads"
+    : activeSection === 'zchat' && roleLevel === 'rm'
+    ? 'My Leads'
+    : pageTitles[activeSection];
+
 
   const availableLeads = useMemo(() => getAvailableLeads(leads), [leads]);
-  const myLeads = useMemo(() => getOwnedLeads(leads, CURRENT_RM), [leads]);
+  const myLeads = useMemo(
+    () => roleLevel === 'rm' ? getOwnedLeads(leads, CURRENT_RM) : leads.filter((lead) => Boolean(getLeadClaimOwner(lead))),
+    [leads, roleLevel],
+  );
   const productLeads = useMemo(
     () => getOwnedLeads(leads, CURRENT_RM, activeSection as MasterProduct),
     [activeSection, leads],
@@ -133,9 +159,15 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
           <div>
             <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Workspace</p>
             <div className="space-y-1">
-              {primaryItems.map(({ id, label, icon: Icon }) => (
+              {workspaceItems.map(({ id, label, icon: Icon }) => (
                 <NavButton key={id} active={activeSection === id} icon={Icon} label={label} onClick={() => selectSection(id)} />
               ))}
+              {roleLevel !== 'rm' && (
+                <>
+                  <NavButton active={false} icon={Users} label="Team Management" onClick={() => onOpenTeamManagement?.()} />
+                  <NavButton active={false} icon={Building2} label="Partner Management" onClick={() => onOpenPartnerManagement?.()} />
+                </>
+              )}
             </div>
           </div>
           <div>
@@ -162,18 +194,9 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
 
       <section className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         <div className="mx-auto max-w-[1500px]">
-          {activeSection !== 'zchat' && (
-            <div className="mb-6 flex items-start justify-between gap-4">
-              <div>
-                <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-400">
-                  <span>Monetization Center</span><ChevronRight className="h-3.5 w-3.5" /><span className="text-slate-600">{pageTitles[activeSection]}</span>
-                </div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">{pageTitles[activeSection]}</h1>
-                <p className="mt-1 text-sm text-slate-500">{sectionDescription(activeSection)}</p>
-              </div>
-              {activeSection === 'lead-pool' && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">{availableLeads.length} leads available</div>}
-            </div>
-          )}
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">{sectionTitle}</h1>
+          </div>
 
           {error && (
             <div role="alert" className="mb-5 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -182,15 +205,26 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
           )}
 
           {activeSection === 'dashboard' && (
-            <RmDashboard
-              leads={leads.filter(isMonetizationEligible)}
-              onSelectLead={onSelectLead}
-              onClaimLead={(lead) => runAction(onClaimLead(lead), 'This lead could not be claimed.')}
-              onOpenNewLead={onOpenNewLead}
-              onOpenBulkUpload={onOpenBulkUpload}
-              onViewAllLeads={onViewAllLeads}
-              showLeadTable={false}
-            />
+            roleLevel === 'rm' ? (
+              <RmDashboard
+                leads={leads.filter(isMonetizationEligible)}
+                onSelectLead={onSelectLead}
+                onClaimLead={(lead) => runAction(onClaimLead(lead), 'This lead could not be claimed.')}
+                onOpenNewLead={onOpenNewLead}
+                onOpenBulkUpload={onOpenBulkUpload}
+                onViewAllLeads={onViewAllLeads}
+                showLeadTable={false}
+              />
+            ) : (
+              <HeadDashboard
+                leads={leads.filter(isMonetizationEligible)}
+                partners={partners}
+                teamMembers={teamMembers}
+                onViewAllLeads={() => onViewAllLeads('all')}
+                onViewTeamManagement={onOpenTeamManagement}
+                onViewPartnerManagement={onOpenPartnerManagement}
+              />
+            )
           )}
           {activeSection === 'zchat' && (
             <ZChatLayout
@@ -235,16 +269,8 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
   );
 };
 
-const NavButton: React.FC<{ active: boolean; icon: React.ElementType; label: string; onClick: () => void }> = ({ active, icon: Icon, label, onClick }) => (
-  <button type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+const NavButton: React.FC<{ active: boolean; icon: React.ElementType; label: string; onClick: () => void; disabled?: boolean }> = ({ active, icon: Icon, label, onClick, disabled = false }) => (
+  <button type="button" disabled={disabled} onClick={onClick} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${disabled ? 'cursor-not-allowed text-slate-400 opacity-70' : active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
     <Icon className="h-4 w-4 shrink-0" />{label}
   </button>
 );
-
-const sectionDescription = (section: MonetizationSection) => {
-  if (section === 'lead-pool') return 'Discover signed-up leads available for you to claim. Each claim includes every product opportunity on the lead.';
-  if (section === 'zchat') return 'Explore a WhatsApp-style workspace for all leads claimed by the current RM.';
-  if (section === 'my-leads') return 'Manage the signed-up leads you own and all of their product opportunities.';
-  if (MONETIZATION_PRODUCTS.includes(section as MasterProduct)) return `Your leads with ${section} opportunities. Product work remains grouped under each lead.`;
-  return 'Track your RM performance, pipeline, and follow-up priorities.';
-};

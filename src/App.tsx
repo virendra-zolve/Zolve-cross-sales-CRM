@@ -1090,16 +1090,17 @@ export default function App() {
   const [partners, setPartners] = useState<Partner[]>(MOCK_PARTNERS);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([...DUMMY_ACTIVE_TEAM, ...DUMMY_PENDING_TEAM_MEMBERS]);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
-  const [currentView, setCurrentView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'leads_list' | 'detail' | 'education_loan' | 'education_loan_journey' | 'team_management' | 'partner_management' | 'partner_form' | 'team_member_detail' | 'partner_detail'>('dashboard' as any);
+  const [currentView, setCurrentView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'leads_list' | 'detail' | 'education_loan' | 'education_loan_journey' | 'team_management' | 'partner_management' | 'partner_form' | 'team_member_detail' | 'partner_detail'>('monetization' as any);
   const [lastDashboardView, setLastDashboardView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'partner_management'>('dashboard' as any);
   const [monetizationSection, setMonetizationSection] = useState<MonetizationSection>('dashboard');
   const [acquisitionSection, setAcquisitionSection] = useState<AcquisitionSection>('dashboard');
   const [bdeSection, setBdeSection] = useState<BdeSection>('dashboard');
+  const [activeNexusCenter, setActiveNexusCenter] = useState<'qualification' | 'monetization'>('monetization');
   const [selectedEducationLoanApplicationId, setSelectedEducationLoanApplicationId] = useState<string | null>(null);
   const [selectedLoanProductFlow, setSelectedLoanProductFlow] = useState<any>(null);
   const [selectedTeamMemberId, setSelectedTeamMemberId] = useState<string | null>(null);
   const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
-  const [currentRole, setCurrentRole] = useState<'agent' | 'team_lead' | 'manager' | 'head' | 'bde' | 'qualification' | 'partner_mgmt'>('team_lead');
+  const [currentRole, setCurrentRole] = useState<'agent' | 'team_lead' | 'manager' | 'head' | 'bde' | 'qualification' | 'partner_mgmt'>('agent');
   const [kpiFilter, setKpiFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -1122,6 +1123,23 @@ export default function App() {
     if (!selectedLeadId) return null;
     return leads.find((l) => l.id === selectedLeadId) || null;
   }, [leads, selectedLeadId]);
+
+  // Manager sees the Delhi NCR team; Head sees the complete organization.
+  const managerTeamMembers = useMemo(
+    () => teamMembers.filter((member) => member.managerId === 'mgr_virendra' || member.managerName === 'Manager Virendra' || member.location === 'Delhi NCR'),
+    [teamMembers],
+  );
+  const managerScopedLeads = useMemo(() => {
+    const ownerNames = new Set(managerTeamMembers.map((member) => member.name));
+    return leads.filter((lead) => ownerNames.has(lead.leadOwner) || lead.leadOwnerTeam === 'Education Loan Team');
+  }, [leads, managerTeamMembers]);
+  const managerScopedPartners = useMemo(
+    () => partners.filter((partner) => partner.managerId === 'mgr_virendra' || partner.managerName === 'Manager Virendra' || partner.locationName === 'Delhi NCR'),
+    [partners],
+  );
+  const centerScopedLeads = currentRole === 'manager' ? managerScopedLeads : leads;
+  const centerScopedTeamMembers = currentRole === 'manager' ? managerTeamMembers : teamMembers;
+  const centerScopedPartners = currentRole === 'manager' ? managerScopedPartners : partners;
 
   // Overdue SLA leads count
   const overdueCount = useMemo(() => {
@@ -1291,14 +1309,31 @@ export default function App() {
     setCurrentView(lastDashboardView);
   };
 
+  const handleOpenZChatFromDetail = () => {
+    if (lastDashboardView === 'qualification') {
+      setAcquisitionSection('zchat');
+      setCurrentView('qualification');
+      return;
+    }
+
+    setMonetizationSection('zchat');
+    setCurrentView('monetization');
+  };
+
+  const handleSelectNexusCenter = (center: 'qualification' | 'monetization') => {
+    setActiveNexusCenter(center);
+    setCurrentView(center);
+    setLastDashboardView(center);
+    setSelectedLeadId(null);
+  };
+
   const handleSwitchRole = (role: 'agent' | 'team_lead' | 'manager' | 'head' | 'bde' | 'qualification' | 'partner_mgmt') => {
     setCurrentRole(role);
-    // Map role to appropriate dashboard view
     const viewMap: Record<string, 'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'partner_management'> = {
-      agent: 'monetization',
+      agent: activeNexusCenter,
       team_lead: 'dashboard',
-      manager: 'manager',
-      head: 'head',
+      manager: activeNexusCenter,
+      head: activeNexusCenter,
       bde: 'bde',
       qualification: 'qualification',
       partner_mgmt: 'partner_management',
@@ -1609,37 +1644,35 @@ export default function App() {
         onBackToDashboard={handleBackToDashboard}
       />
 
-      {/* Role Switcher */}
-      <div className="bg-white border-b border-slate-200 px-3 py-2 flex gap-1 overflow-x-auto sticky top-0 z-10">
-        <div className="text-xs font-semibold text-slate-600 py-1.5 px-2 whitespace-nowrap">Switch Role:</div>
-        {[
-          { role: 'agent' as const, label: 'RM (Agent)' },
-          { role: 'team_lead' as const, label: 'Team Lead' },
-          { role: 'manager' as const, label: 'Manager' },
-          { role: 'head' as const, label: 'Head' },
-          { role: 'bde' as const, label: 'BDE' },
-          { role: 'qualification' as const, label: 'Qualification Center' },
-          { role: 'partner_mgmt' as const, label: 'Partner Management' },
-        ].map(({ role, label }) => (
-          <button
-            key={role}
-            onClick={() => handleSwitchRole(role)}
-            className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap ${
-              currentRole === role
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      {/* Nexus Center and Role Navigation */}
+      <div className="bg-white border-b border-slate-200 px-3 py-2 flex flex-wrap items-center gap-3 sticky top-0 z-10">
+        <div className="flex items-center gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2">Centers</span>
+          <button type="button" onClick={() => handleSelectNexusCenter('qualification')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${activeNexusCenter === 'qualification' && currentView === 'qualification' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Qualification Center</button>
+          <button type="button" onClick={() => handleSelectNexusCenter('monetization')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${activeNexusCenter === 'monetization' && currentView === 'monetization' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Monetization Center</button>
+        </div>
+        <div className="hidden h-6 w-px bg-slate-200 sm:block" />
+        <div className="flex items-center gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2">Role level</span>
+          {[
+            { role: 'agent' as const, label: 'RM' },
+            { role: 'manager' as const, label: 'Manager' },
+            { role: 'head' as const, label: 'Head' },
+          ].map(({ role, label }) => (
+            <button key={role} type="button" onClick={() => handleSwitchRole(role)} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentRole === role ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="hidden h-6 w-px bg-slate-200 sm:block" />
+        <button type="button" onClick={() => handleSwitchRole('bde')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentRole === 'bde' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Partner Management</button>
       </div>
 
       {/* Main Content Area */}
       <main className="flex-1 w-full px-3 py-4">
         {currentView === 'monetization' ? (
           <MonetizationCenter
-            leads={leads}
+            leads={centerScopedLeads}
             activeSection={monetizationSection}
             onSectionChange={setMonetizationSection}
             onSelectLead={handleSelectLead}
@@ -1648,9 +1681,14 @@ export default function App() {
             onMarkSignup={handleMarkSignup}
             onUpdateLead={handleUpdateLead}
             onOpenEducationLoan={handleOpenEducationLoan}
+            roleLevel={currentRole === 'agent' ? 'rm' : currentRole === 'manager' ? 'manager' : 'head'}
             onOpenNewLead={() => setIsChoiceModalOpen(true)}
             onOpenBulkUpload={() => setIsBulkUploadOpen(true)}
             onViewAllLeads={handleNavigateToAllLeads}
+            onOpenTeamManagement={() => setCurrentView('team_management')}
+            onOpenPartnerManagement={() => setCurrentView('partner_management')}
+            partners={centerScopedPartners}
+            teamMembers={centerScopedTeamMembers}
           />
         ) : currentView === 'dashboard' ? (
           currentRole === 'team_lead' ? (
@@ -1674,16 +1712,6 @@ export default function App() {
               onViewAllLeads={handleNavigateToAllLeads}
             />
           )
-        ) : currentView === 'head' ? (
-          /* Head Dashboard - Executive Overview */
-          <HeadDashboard
-            leads={leads}
-            partners={partners}
-            teamMembers={teamMembers}
-            onViewAllLeads={() => handleNavigateToAllLeads('all')}
-            onViewTeamManagement={() => setCurrentView('team_management')}
-            onViewPartnerManagement={() => setCurrentView('partner_management')}
-          />
         ) : currentView === 'bde' ? (
           /* BDE Workspace - partner network and read-only lead progress */
           <BdeWorkspace
@@ -1706,27 +1734,22 @@ export default function App() {
         ) : currentView === 'qualification' ? (
           /* Qualification Center - qualification workspace */
           <AcquisitionCenter
-            leads={leads}
+            leads={centerScopedLeads}
             activeSection={acquisitionSection}
             onSectionChange={setAcquisitionSection}
             onSelectLead={handleSelectLead}
             qualificationOwner={CURRENT_RM}
+            role={currentRole === 'head' ? 'head' : currentRole === 'manager' ? 'manager' : 'rm'}
+            partners={centerScopedPartners}
             onClaimLead={handleClaimLead}
             onReleaseLead={handleReleaseLead}
             onMarkSignup={handleMarkSignup}
+            onUpdateLead={handleUpdateLead}
+            onOpenEducationLoan={handleOpenEducationLoan}
+            onOpenTeamManagement={() => setCurrentView('team_management')}
+            onOpenPartnerManagement={() => setCurrentView('partner_management')}
+            showLegacyClaimedLeads={currentRole !== 'agent'}
             onOpenNewLead={() => setIsChoiceModalOpen(true)}
-          />
-        ) : currentView === 'manager' ? (
-          /* Manager Dashboard - Location-level rollup */
-          <ManagerDashboard
-            leads={leads}
-            teamMembers={teamMembers}
-            locationName="Delhi NCR"
-            onSelectLead={handleSelectLead}
-            onBulkAssignLeads={handleBulkReassignLeads}
-            onViewLeadManagement={() => handleNavigateToAllLeads('all')}
-            onViewTeamManagement={() => setCurrentView('team_management')}
-            onViewPartnerManagement={() => setCurrentView('partner_management')}
           />
         ) : currentView === 'leads_list' ? (
           /* Full Lead Management Screen (Answers: "Show me all my leads") */
@@ -1797,7 +1820,7 @@ export default function App() {
         ) : currentView === 'team_management' ? (
           /* Team Management Page */
           <TeamManagementPage
-            teamMembers={teamMembers}
+            teamMembers={centerScopedTeamMembers}
             onSelectTeamMember={(member) => {
               setSelectedTeamMemberId(member.id);
               setCurrentView('team_member_detail');
@@ -1822,7 +1845,7 @@ export default function App() {
         ) : currentView === 'partner_management' ? (
           /* Partner Management Page */
           <PartnerManagementPage
-            partners={partners}
+            partners={centerScopedPartners}
             onSelectPartner={(partner) => {
               setSelectedPartnerId(partner.id);
               setCurrentView('partner_detail');
@@ -2283,8 +2306,11 @@ export default function App() {
               lead={currentLead}
               onBack={handleBackToDashboard}
               onUpdateLead={handleUpdateLead}
+              onClaimLead={handleClaimLead}
               readOnly={currentRole === 'bde'}
               onOpenEducationLoan={handleOpenEducationLoan}
+              onOpenZChat={handleOpenZChatFromDetail}
+              detailContext={lastDashboardView === 'monetization' ? 'monetization' : 'qualification'}
             />
           )
         )}

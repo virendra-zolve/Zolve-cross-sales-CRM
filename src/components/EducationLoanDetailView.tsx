@@ -19,7 +19,6 @@ import {
   Send, 
   CreditCard,
   Shield,
-  Phone,
   Mail,
   ChevronRight
 } from 'lucide-react';
@@ -525,51 +524,8 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
             </div>
           </div>
 
-          {/* Right 5 Cols: Call Section & Lender Notes */}
+          {/* Right 5 Cols: Lender Notes */}
           <div className="lg:col-span-5 space-y-4">
-            {/* Call Button & Status Options */}
-            <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-[#2563EB]" />
-                  <span>Call & Status</span>
-                </h3>
-              </div>
-
-              <button
-                onClick={() => onInitiateCall && onInitiateCall(lead)}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1E40AF] rounded-lg shadow-xs transition-colors cursor-pointer"
-                id="loan-detail-call-btn"
-              >
-                <Phone className="w-4 h-4 fill-white" />
-                <span>Call Lead</span>
-              </button>
-
-              <div className="space-y-2 pt-1 text-xs">
-                <span className="text-[11px] font-semibold text-slate-500 block">Call Status:</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['Connected', 'RNR', 'Switch Off', 'Busy', 'Callback Scheduled', 'Not Interested'] as const).map(status => (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => {
-                        // This would typically log the call status
-                        // For now just showing UI option
-                      }}
-                      className={`px-2 py-1.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                        lead.callingStatus === status
-                          ? 'bg-[#2563EB] text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {status}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Lender Notes & Timeline */}
             <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3">
               <div className="flex items-center justify-between pb-1 border-b border-slate-100">
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">

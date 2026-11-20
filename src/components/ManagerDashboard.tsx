@@ -105,45 +105,23 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
           <span className="text-[11px] text-slate-500">Location-scoped rollup</span>
         </div>
         <div className="grid grid-cols-4 gap-3">
-          <div className="p-3 bg-gradient-to-br from-emerald-50 to-emerald-100 border border-emerald-200 rounded-lg">
-            <div className="text-[11px] font-semibold text-emerald-700 uppercase">Location Commission</div>
-            <div className="text-2xl font-bold text-emerald-900 mt-1">₹14.8L</div>
+          <div className="p-3 bg-white border border-slate-200 rounded-lg">
+            <div className="text-[11px] font-semibold text-slate-500 uppercase">Location Commission</div>
+            <div className="text-2xl font-bold text-slate-900 mt-1">₹14.8L</div>
           </div>
-          <div className="p-3 bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-lg">
-            <div className="text-[11px] font-semibold text-blue-700 uppercase">Pipeline Value</div>
-            <div className="text-2xl font-bold text-blue-900 mt-1">₹72L</div>
+          <div className="p-3 bg-white border border-slate-200 rounded-lg">
+            <div className="text-[11px] font-semibold text-slate-500 uppercase">Pipeline Value</div>
+            <div className="text-2xl font-bold text-slate-900 mt-1">₹72L</div>
           </div>
-          <div className="p-3 bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 rounded-lg">
-            <div className="text-[11px] font-semibold text-slate-700 uppercase">Qualification Rate</div>
+          <div className="p-3 bg-white border border-slate-200 rounded-lg">
+            <div className="text-[11px] font-semibold text-slate-500 uppercase">Qualification Rate</div>
             <div className="text-2xl font-bold text-slate-900 mt-1">{businessMetrics.qualRate}%</div>
           </div>
-          <div className="p-3 bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-lg">
-            <div className="text-[11px] font-semibold text-purple-700 uppercase">Conversion Rate</div>
-            <div className="text-2xl font-bold text-purple-900 mt-1">{businessMetrics.convRate}%</div>
+          <div className="p-3 bg-white border border-slate-200 rounded-lg">
+            <div className="text-[11px] font-semibold text-slate-500 uppercase">Conversion Rate</div>
+            <div className="text-2xl font-bold text-slate-900 mt-1">{businessMetrics.convRate}%</div>
           </div>
         </div>
-      </div>
-
-      {/* MANAGEMENT NAVIGATION (same as TL) */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onViewLeadManagement}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-        >
-          Lead Management
-        </button>
-        <button
-          onClick={onViewTeamManagement}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-        >
-          Team Management
-        </button>
-        <button
-          onClick={onViewPartnerManagement}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-        >
-          Partner Management
-        </button>
       </div>
 
       {/* OPERATIONAL KPI CARDS (from TL dashboard) */}
