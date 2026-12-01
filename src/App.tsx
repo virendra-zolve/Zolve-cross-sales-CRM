@@ -1623,7 +1623,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans antialiased">
-      {/* Top Header */}
+      {currentView !== 'partner_portal' && (
+        <>
+          {/* Top Header */}
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -1669,6 +1671,8 @@ export default function App() {
         <button type="button" onClick={() => handleSwitchRole('bde')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentRole === 'bde' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Partner Management</button>
         <button type="button" onClick={() => setCurrentView('partner_portal')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentView === 'partner_portal' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Partner Portal</button>
       </div>
+        </>
+      )}
 
       {/* Main Content Area */}
       <main className="flex-1 w-full px-3 py-4">

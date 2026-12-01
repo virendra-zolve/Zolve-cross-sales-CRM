@@ -107,13 +107,6 @@ export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, o
           <button type="button" aria-label="Close partner portal navigation" onClick={() => setMobileNavOpen(false)} className="text-slate-400 lg:hidden"><X className="h-5 w-5" /></button>
         </div>
 
-        <label className="mb-6 block px-2">
-          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Partner login</span>
-          <select value={selectedPartnerCode} onChange={(event) => setSelectedPartnerCode(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-slate-400">
-            {partners.map((partner) => <option key={partner.partnerCode} value={partner.partnerCode}>{partner.businessName}</option>)}
-          </select>
-        </label>
-
         <nav className="space-y-1" aria-label="External partner portal navigation">
           {navigationItems.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" onClick={() => { setActiveSection(id); setMobileNavOpen(false); }} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${activeSection === id ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
@@ -122,8 +115,16 @@ export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, o
           ))}
         </nav>
 
-        <div className="absolute bottom-5 left-4 right-4 rounded-xl bg-slate-50 p-3">
-          <div className="flex items-center gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">P</div><div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-800">{selectedPartner?.ownerName || 'Partner User'}</p><p className="text-[11px] text-slate-500">{selectedPartner?.partnerCode || 'Partner account'}</p></div></div>
+        <div className="absolute bottom-5 left-4 right-4 space-y-3">
+          <label className="block rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm">
+            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Partner login</span>
+            <select value={selectedPartnerCode} onChange={(event) => setSelectedPartnerCode(event.target.value)} className="mt-2 w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-slate-400">
+              {partners.map((partner) => <option key={partner.partnerCode} value={partner.partnerCode}>{partner.businessName}</option>)}
+            </select>
+          </label>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <div className="flex items-center gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">P</div><div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-800">{selectedPartner?.ownerName || 'Partner User'}</p><p className="text-[11px] text-slate-500">{selectedPartner?.partnerCode || 'Partner account'}</p></div></div>
+          </div>
         </div>
       </aside>
 
