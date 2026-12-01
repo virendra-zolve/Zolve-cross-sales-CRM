@@ -15,7 +15,6 @@ interface PartnerPortalProps {
 
 const navigationItems: Array<{ id: PartnerPortalSection; label: string; icon: React.ElementType }> = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'upload', label: 'Upload Leads', icon: Upload },
   { id: 'leads', label: 'My Leads', icon: ListChecks },
   { id: 'performance', label: 'Performance', icon: BarChart3 },
 ];
@@ -134,7 +133,7 @@ export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, o
 
       <section className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         <div className="mx-auto max-w-[1500px]">
-          <div className="mb-6 flex items-start justify-between gap-4"><div><h1 className="text-2xl font-bold tracking-tight text-slate-900">{navigationItems.find((item) => item.id === activeSection)?.label}</h1><p className="mt-1 text-sm text-slate-500">{selectedPartner?.businessName || 'Partner account'} · secure partner workspace</p></div><div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">{selectedPartner?.partnerCode}</div></div>
+          <div className="mb-6 flex items-start justify-between gap-4"><div><h1 className="text-2xl font-bold tracking-tight text-slate-900">{navigationItems.find((item) => item.id === activeSection)?.label}</h1><p className="mt-1 text-sm text-slate-500">{selectedPartner?.businessName || 'Partner account'} · secure partner workspace</p></div><button type="button" onClick={() => setActiveSection('upload')} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"><Upload className="h-4 w-4" /> Add Leads</button></div>
 
           {activeSection === 'dashboard' && (
             <div className="space-y-6">
