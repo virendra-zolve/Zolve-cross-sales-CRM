@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, BarChart3, Building2, FileUp, LayoutDashboard, ListChecks, Menu, Upload, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, FileUp, LayoutDashboard, ListChecks, Menu, Upload, X } from 'lucide-react';
 import { Partner, StudentLead } from '../types';
 import { LeadTable } from './LeadTable';
 
@@ -143,7 +143,6 @@ export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, o
                 <MetricCard label="SIGNED UP" value={convertedLeads} detail="Leads converted" />
                 <MetricCard label="CONVERSION" value={`${conversionRate}%`} detail="Signup conversion" />
               </div>
-              <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><div className="flex items-center gap-3"><Building2 className="h-5 w-5 text-slate-400" /><div><h2 className="text-base font-bold text-slate-900">Submit and track leads</h2><p className="mt-1 text-xs text-slate-500">Upload a lead file or add a lead manually. Nexus will handle qualification and follow-up.</p></div></div><button type="button" onClick={() => setActiveSection('upload')} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"><Upload className="h-4 w-4" /> Upload Leads</button></section>
             </div>
           )}
 
