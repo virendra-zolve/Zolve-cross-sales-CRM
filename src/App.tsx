@@ -1724,6 +1724,10 @@ export default function App() {
             leads={leads}
             onUploadLeads={(uploadedLeads) => setLeads((previous) => [...uploadedLeads, ...previous])}
             onSelectLead={handleSelectLead}
+            onBackToNexus={() => {
+              setActiveNexusCenter('monetization');
+              setCurrentView('monetization');
+            }}
           />
         ) : currentView === 'bde' ? (
           /* BDE Workspace - partner network and read-only lead progress */

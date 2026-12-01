@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart3, Building2, FileUp, LayoutDashboard, ListChecks, Menu, Upload, Users, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, Building2, FileUp, LayoutDashboard, ListChecks, Menu, Upload, X } from 'lucide-react';
 import { Partner, StudentLead } from '../types';
 import { LeadTable } from './LeadTable';
 
@@ -10,6 +10,7 @@ interface PartnerPortalProps {
   leads: StudentLead[];
   onUploadLeads: (leads: StudentLead[]) => void;
   onSelectLead: (lead: StudentLead) => void;
+  onBackToNexus: () => void;
 }
 
 const navigationItems: Array<{ id: PartnerPortalSection; label: string; icon: React.ElementType }> = [
@@ -19,7 +20,7 @@ const navigationItems: Array<{ id: PartnerPortalSection; label: string; icon: Re
   { id: 'performance', label: 'Performance', icon: BarChart3 },
 ];
 
-export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, onUploadLeads, onSelectLead }) => {
+export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, onUploadLeads, onSelectLead, onBackToNexus }) => {
   const activePartners = partners.filter((partner) => partner.status === 'Active');
   const [selectedPartnerCode, setSelectedPartnerCode] = useState(activePartners[0]?.partnerCode || partners[0]?.partnerCode || '');
   const [activeSection, setActiveSection] = useState<PartnerPortalSection>('dashboard');
@@ -116,6 +117,9 @@ export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, o
         </nav>
 
         <div className="absolute bottom-5 left-4 right-4 space-y-3">
+          <button type="button" onClick={onBackToNexus} className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-100">
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Nexus
+          </button>
           <label className="block rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm">
             <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Partner login</span>
             <select value={selectedPartnerCode} onChange={(event) => setSelectedPartnerCode(event.target.value)} className="mt-2 w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-slate-400">
