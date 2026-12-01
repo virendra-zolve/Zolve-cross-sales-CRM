@@ -114,7 +114,7 @@ export const OnboardPartnerModal: React.FC<OnboardPartnerModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    const partnerCode = `PART_${Date.now().toString().slice(-5)}`;
+    const partnerCode = `CP_IND_ST_${Date.now().toString().slice(-3)}`;
     const sourceCode = `SRC_${Date.now().toString().slice(-5)}`;
     
     const documents = Object.entries(uploadedDocs).map(([type, file]) => ({

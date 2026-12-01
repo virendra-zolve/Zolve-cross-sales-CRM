@@ -271,7 +271,7 @@ const DUMMY_PENDING_TEAM_MEMBERS: TeamMember[] = [
 const DUMMY_PENDING_PARTNERS: Partner[] = [
   {
     id: 'partner_pending_001',
-    partnerCode: 'PART_00101',
+    partnerCode: 'CP_IND_ST_006',
     businessName: 'Delhi Education Consultants Pvt Ltd',
     ownerName: 'Vikram Sharma',
     ownerEmail: 'vikram@deleduc.com',
@@ -344,7 +344,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_pending_002',
-    partnerCode: 'PART_00102',
+    partnerCode: 'CP_IND_ST_007',
     businessName: 'Mumbai Study Abroad Services',
     ownerName: 'Neha Patel',
     ownerEmail: 'neha@mumbaiabroad.com',
@@ -409,7 +409,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_pending_003',
-    partnerCode: 'PART_00103',
+    partnerCode: 'CP_IND_ST_008',
     businessName: 'Bangalore Global Education Hub',
     ownerName: 'Arjun Menon',
     ownerEmail: 'arjun@bangalorege.com',
@@ -482,7 +482,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_active_001',
-    partnerCode: 'KC_OVERSEAS_P01',
+    partnerCode: 'CP_IND_ST_001',
     businessName: 'Pune Overseas Advisors LLP',
     ownerName: 'Rohit Deshmukh',
     ownerEmail: 'rohit@puneoverseas.com',
@@ -529,7 +529,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_active_002',
-    partnerCode: 'EDWISE_MUM_02',
+    partnerCode: 'CP_IND_ST_002',
     businessName: 'Hyderabad Fintech Partners',
     ownerName: 'Kiran Rao',
     ownerEmail: 'kiran@hydfintech.com',
@@ -577,7 +577,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_active_003',
-    partnerCode: 'PC00013',
+    partnerCode: 'CP_IND_ST_003',
     businessName: 'Chennai Study Links',
     ownerName: 'Suresh Iyer',
     ownerEmail: 'suresh@chennaistudy.com',
@@ -623,7 +623,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_active_004',
-    partnerCode: 'PC00014',
+    partnerCode: 'CP_IND_ST_004',
     businessName: 'Kolkata Global Reach',
     ownerName: 'Anirban Ghosh',
     ownerEmail: 'anirban@kolkatareach.com',
@@ -671,7 +671,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_active_005',
-    partnerCode: 'PC00015',
+    partnerCode: 'CP_IND_ST_005',
     businessName: 'Ahmedabad Edu Connect',
     ownerName: 'Mehul Shah',
     ownerEmail: 'mehul@ahmedabadedu.com',
@@ -716,7 +716,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_rejected_001',
-    partnerCode: 'PART_00106',
+    partnerCode: 'CP_IND_ST_009',
     businessName: 'Jaipur Quick Loans',
     ownerName: 'Deepak Agarwal',
     ownerEmail: 'deepak@jaipurloans.com',
@@ -763,7 +763,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   // ===== Head Office + Branch sample partners =====
   {
     id: 'partner_ho_001',
-    partnerCode: 'PC00021',
+    partnerCode: 'CP_IND_ST_010',
     businessName: 'Global Edu Group (HO)',
     ownerName: 'Rajeev Nair',
     ownerEmail: 'rajeev@globaledu.com',
@@ -803,7 +803,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_ho_002',
-    partnerCode: 'PC00022',
+    partnerCode: 'CP_IND_ST_011',
     businessName: 'Westline Overseas (HO)',
     ownerName: 'Farah Khan',
     ownerEmail: 'farah@westline.com',
@@ -842,7 +842,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_br_001',
-    partnerCode: 'PC00023',
+    partnerCode: 'CP_IND_ST_012',
     businessName: 'Global Edu Group — Noida Branch',
     ownerName: 'Rajeev Nair',
     ownerEmail: 'rajeev@globaledu.com',
@@ -880,7 +880,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_br_002',
-    partnerCode: 'PC00024',
+    partnerCode: 'CP_IND_ST_013',
     businessName: 'Global Edu Group — Gurugram Branch',
     ownerName: 'Rajeev Nair',
     ownerEmail: 'rajeev@globaledu.com',
@@ -918,7 +918,7 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_br_003',
-    partnerCode: 'PC00025',
+    partnerCode: 'CP_IND_ST_014',
     businessName: 'Westline Overseas — Pune Branch',
     ownerName: 'Farah Khan',
     ownerEmail: 'farah@westline.com',
@@ -1034,8 +1034,14 @@ const PARTNER_CODE_POOL = MOCK_PARTNERS
 
 function withPartnerAttribution(leads: StudentLead[]): StudentLead[] {
   if (PARTNER_CODE_POOL.length === 0) return leads;
+  const legacyCodeMap: Record<string, string> = {
+    KC_OVERSEAS_P01: 'CP_IND_ST_001',
+    EDWISE_MUM_02: 'CP_IND_ST_002',
+    PARTNER012: 'CP_IND_ST_003',
+  };
   return leads.map((lead, i) => {
-    if (lead.partnerCode) return lead; // keep existing attribution
+    const normalizedPartnerCode = lead.partnerCode ? legacyCodeMap[lead.partnerCode] || lead.partnerCode : undefined;
+    if (normalizedPartnerCode) return { ...lead, partnerCode: normalizedPartnerCode };
     const pick = PARTNER_CODE_POOL[i % PARTNER_CODE_POOL.length];
     return { ...lead, partnerCode: pick.partnerCode, bdeCode: pick.bdeCode };
   });
