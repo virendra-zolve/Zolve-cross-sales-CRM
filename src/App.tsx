@@ -9,6 +9,7 @@ import { TeamLeadDashboard } from './components/TeamLeadDashboard';
 import { HeadDashboard } from './components/HeadDashboard';
 import { BdeDashboard } from './components/BdeDashboard';
 import { BdeWorkspace, BdeSection } from './components/BdeWorkspace';
+import { PartnerPortal } from './components/PartnerPortal';
 import { ManagerDashboard } from './components/ManagerDashboard';
 import { AcquisitionCenter } from './components/AcquisitionCenter';
 import { AcquisitionSection } from './components/QualificationDashboard';
@@ -1090,8 +1091,8 @@ export default function App() {
   const [partners, setPartners] = useState<Partner[]>(MOCK_PARTNERS);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([...DUMMY_ACTIVE_TEAM, ...DUMMY_PENDING_TEAM_MEMBERS]);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
-  const [currentView, setCurrentView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'leads_list' | 'detail' | 'education_loan' | 'education_loan_journey' | 'team_management' | 'partner_management' | 'partner_form' | 'team_member_detail' | 'partner_detail'>('monetization' as any);
-  const [lastDashboardView, setLastDashboardView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'partner_management'>('dashboard' as any);
+  const [currentView, setCurrentView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'partner_portal' | 'qualification' | 'manager' | 'leads_list' | 'detail' | 'education_loan' | 'education_loan_journey' | 'team_management' | 'partner_management' | 'partner_form' | 'team_member_detail' | 'partner_detail'>('monetization' as any);
+  const [lastDashboardView, setLastDashboardView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'partner_portal' | 'qualification' | 'manager' | 'partner_management'>('dashboard' as any);
   const [monetizationSection, setMonetizationSection] = useState<MonetizationSection>('dashboard');
   const [acquisitionSection, setAcquisitionSection] = useState<AcquisitionSection>('dashboard');
   const [bdeSection, setBdeSection] = useState<BdeSection>('dashboard');
@@ -1185,7 +1186,7 @@ export default function App() {
   const handleSelectLead = (lead?: StudentLead) => {
     if (!lead || !lead.id) return;
     setSelectedLeadId(lead.id);
-    if (currentView === 'dashboard' || currentView === 'monetization' || currentView === 'qualification' || currentView === 'bde') {
+    if (currentView === 'dashboard' || currentView === 'monetization' || currentView === 'qualification' || currentView === 'bde' || currentView === 'partner_portal') {
       setLastDashboardView(currentView);
     }
     setCurrentView('detail');
@@ -1666,6 +1667,7 @@ export default function App() {
         </div>
         <div className="hidden h-6 w-px bg-slate-200 sm:block" />
         <button type="button" onClick={() => handleSwitchRole('bde')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentRole === 'bde' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Partner Management</button>
+        <button type="button" onClick={() => setCurrentView('partner_portal')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentView === 'partner_portal' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Partner Portal</button>
       </div>
 
       {/* Main Content Area */}
@@ -1712,6 +1714,13 @@ export default function App() {
               onViewAllLeads={handleNavigateToAllLeads}
             />
           )
+        ) : currentView === 'partner_portal' ? (
+          <PartnerPortal
+            partners={partners}
+            leads={leads}
+            onUploadLeads={(uploadedLeads) => setLeads((previous) => [...uploadedLeads, ...previous])}
+            onSelectLead={handleSelectLead}
+          />
         ) : currentView === 'bde' ? (
           /* BDE Workspace - partner network and read-only lead progress */
           <BdeWorkspace
