@@ -33,7 +33,7 @@ const navigationItems: Array<{ id: BdeSection; label: string; icon: React.Elemen
   { id: 'my-partners', label: 'My Partners', icon: Building2 },
 ];
 
-const toneClasses = {
+export const toneClasses = {
   blue: 'bg-blue-100 text-blue-700',
   emerald: 'bg-emerald-100 text-emerald-700',
   purple: 'bg-purple-100 text-purple-700',
@@ -81,7 +81,8 @@ export const BdeWorkspace: React.FC<BdeWorkspaceProps> = ({
   );
 
   const metrics = {
-    totalPartners: myPartners.length,
+    totalPartners: myPartners.filter((partner) => partner.status !== 'Draft').length,
+    myDrafts: myPartners.filter((partner) => partner.status === 'Draft').length,
     totalLeadsReceived: myLeads.length,
     conversionPercentage: myLeads.length
       ? Math.round((myLeads.filter((lead) => lead.qualificationStatus === 'Qualified').length / myLeads.length) * 100)
@@ -170,8 +171,9 @@ export const BdeWorkspace: React.FC<BdeWorkspaceProps> = ({
 
           {activeSection === 'dashboard' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 <MetricCard label="TOTAL PARTNERS" value={metrics.totalPartners} detail="Partners owned by you" tone="blue" />
+                <MetricCard label="MY DRAFTS" value={metrics.myDrafts} detail="Drafts you created" tone="blue" />
                 <MetricCard label="TOTAL LEADS RECEIVED" value={metrics.totalLeadsReceived} detail="Leads from your partners" tone="emerald" />
                 <MetricCard label="LEADS CONVERSION %" value={`${metrics.conversionPercentage}%`} detail="Qualified leads received" tone="purple" />
                 <MetricCard label="PARTNER EARNINGS" value={`₹${metrics.totalEarnings.toLocaleString()}`} detail="Mock earnings for now" tone="amber" />
@@ -236,7 +238,7 @@ export const BdeWorkspace: React.FC<BdeWorkspaceProps> = ({
   );
 };
 
-const MetricCard: React.FC<{ label: string; value: string | number; detail: string; tone: keyof typeof toneClasses }> = ({ label, value, detail, tone }) => (
+export const MetricCard: React.FC<{ label: string; value: string | number; detail: string; tone: keyof typeof toneClasses }> = ({ label, value, detail, tone }) => (
   <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
     <div className={`mb-3 inline-block rounded-full px-2 py-1 text-xs font-bold ${toneClasses[tone]}`}>{label}</div>
     <div className="text-3xl font-bold text-slate-900">{value}</div>

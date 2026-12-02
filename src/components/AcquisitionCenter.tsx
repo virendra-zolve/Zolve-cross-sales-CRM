@@ -6,7 +6,6 @@ import {
   MessageCircle,
   UserPlus,
   Users,
-  Building2,
   UserRound,
   Clock,
   X,
@@ -149,9 +148,6 @@ export const AcquisitionCenter: React.FC<AcquisitionCenterProps> = ({
             <>
               <button type="button" onClick={() => selectSection('team-management')} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${activeSection === 'team-management' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
                 <Users className="h-4 w-4 shrink-0" />Team Management
-              </button>
-              <button type="button" onClick={() => selectSection('partner-management')} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${activeSection === 'partner-management' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
-                <Building2 className="h-4 w-4 shrink-0" />Partner Management
               </button>
             </>
           )}

@@ -12,6 +12,7 @@ import { BdeWorkspace, BdeSection } from './components/BdeWorkspace';
 import { PartnerPortal } from './components/PartnerPortal';
 import { ManagerDashboard } from './components/ManagerDashboard';
 import { AcquisitionCenter } from './components/AcquisitionCenter';
+import { PartnerManagementCenter, PartnerCenterSection } from './components/PartnerManagementCenter';
 import { AcquisitionSection } from './components/QualificationDashboard';
 import { LeadTable } from './components/LeadTable';
 import { TeamManagementPage } from './components/TeamManagementPage';
@@ -1102,7 +1103,8 @@ export default function App() {
   const [monetizationSection, setMonetizationSection] = useState<MonetizationSection>('dashboard');
   const [acquisitionSection, setAcquisitionSection] = useState<AcquisitionSection>('dashboard');
   const [bdeSection, setBdeSection] = useState<BdeSection>('dashboard');
-  const [activeNexusCenter, setActiveNexusCenter] = useState<'qualification' | 'monetization'>('monetization');
+  const [partnerSection, setPartnerSection] = useState<PartnerCenterSection>('dashboard');
+  const [activeNexusCenter, setActiveNexusCenter] = useState<'qualification' | 'monetization' | 'partner_management'>('monetization');
   const [selectedEducationLoanApplicationId, setSelectedEducationLoanApplicationId] = useState<string | null>(null);
   const [selectedLoanProductFlow, setSelectedLoanProductFlow] = useState<any>(null);
   const [selectedTeamMemberId, setSelectedTeamMemberId] = useState<string | null>(null);
@@ -1144,6 +1146,11 @@ export default function App() {
     () => partners.filter((partner) => partner.managerId === 'mgr_virendra' || partner.managerName === 'Manager Virendra' || partner.locationName === 'Delhi NCR'),
     [partners],
   );
+  // A draft belongs to its BDE's team, so managers see their team's drafts.
+  const draftTeamOf = (bdeUserId: string) => {
+    const teammate = partners.find((p) => p.bdeUserId === bdeUserId && p.managerId);
+    return { managerId: teammate?.managerId ?? '', managerName: teammate?.managerName };
+  };
   const centerScopedLeads = currentRole === 'manager' ? managerScopedLeads : leads;
   const centerScopedTeamMembers = currentRole === 'manager' ? managerTeamMembers : teamMembers;
   const centerScopedPartners = currentRole === 'manager' ? managerScopedPartners : partners;
@@ -1327,15 +1334,21 @@ export default function App() {
     setCurrentView('monetization');
   };
 
-  const handleSelectNexusCenter = (center: 'qualification' | 'monetization') => {
+  const handleSelectNexusCenter = (center: 'qualification' | 'monetization' | 'partner_management') => {
+    // Role levels (RM / Manager / Head) carry across centers; BDE only exists in Partner Management.
+    const keepsRole = currentRole === 'agent' || currentRole === 'manager' || currentRole === 'head';
+    const nextRole = keepsRole ? currentRole : center === 'partner_management' && currentRole === 'bde' ? 'bde' : 'agent';
+    const nextView = center === 'partner_management' && nextRole === 'bde' ? 'bde' : center;
+    setCurrentRole(nextRole);
     setActiveNexusCenter(center);
-    setCurrentView(center);
-    setLastDashboardView(center);
+    setCurrentView(nextView as any);
+    setLastDashboardView(nextView as any);
     setSelectedLeadId(null);
   };
 
   const handleSwitchRole = (role: 'agent' | 'team_lead' | 'manager' | 'head' | 'bde' | 'qualification' | 'partner_mgmt') => {
     setCurrentRole(role);
+    if (role === 'bde') setActiveNexusCenter('partner_management');
     const viewMap: Record<string, 'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'partner_management'> = {
       agent: activeNexusCenter,
       team_lead: 'dashboard',
@@ -1659,6 +1672,7 @@ export default function App() {
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2">Centers</span>
           <button type="button" onClick={() => handleSelectNexusCenter('qualification')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${activeNexusCenter === 'qualification' && currentView === 'qualification' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Qualification Center</button>
           <button type="button" onClick={() => handleSelectNexusCenter('monetization')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${activeNexusCenter === 'monetization' && currentView === 'monetization' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Monetization Center</button>
+          <button type="button" onClick={() => handleSelectNexusCenter('partner_management')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${activeNexusCenter === 'partner_management' && (currentView === 'partner_management' || currentView === 'bde') ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Partner Management</button>
         </div>
         <div className="hidden h-6 w-px bg-slate-200 sm:block" />
         <div className="flex items-center gap-1">
@@ -1667,6 +1681,7 @@ export default function App() {
             { role: 'agent' as const, label: 'RM' },
             { role: 'manager' as const, label: 'Manager' },
             { role: 'head' as const, label: 'Head' },
+            ...(activeNexusCenter === 'partner_management' ? [{ role: 'bde' as const, label: 'BDE' }] : []),
           ].map(({ role, label }) => (
             <button key={role} type="button" onClick={() => handleSwitchRole(role)} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentRole === role ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
               {label}
@@ -1674,7 +1689,6 @@ export default function App() {
           ))}
         </div>
         <div className="hidden h-6 w-px bg-slate-200 sm:block" />
-        <button type="button" onClick={() => handleSwitchRole('bde')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentRole === 'bde' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Partner Management</button>
         <button type="button" onClick={() => setCurrentView('partner_portal')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentView === 'partner_portal' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Partner Portal</button>
       </div>
         </>
@@ -1698,7 +1712,7 @@ export default function App() {
             onOpenBulkUpload={() => setIsBulkUploadOpen(true)}
             onViewAllLeads={handleNavigateToAllLeads}
             onOpenTeamManagement={() => setCurrentView('team_management')}
-            onOpenPartnerManagement={() => setCurrentView('partner_management')}
+            onOpenPartnerManagement={() => handleSelectNexusCenter('partner_management')}
             partners={centerScopedPartners}
             teamMembers={centerScopedTeamMembers}
           />
@@ -1712,7 +1726,7 @@ export default function App() {
               onBulkAssignLeads={handleBulkReassignLeads}
               onViewLeadManagement={() => handleNavigateToAllLeads('all')}
               onViewTeamManagement={() => setCurrentView('team_management')}
-              onViewPartnerManagement={() => setCurrentView('partner_management')}
+              onViewPartnerManagement={() => handleSelectNexusCenter('partner_management')}
             />
           ) : (
             /* Operational RM Dashboard V1 */
@@ -1770,7 +1784,7 @@ export default function App() {
             onUpdateLead={handleUpdateLead}
             onOpenEducationLoan={handleOpenEducationLoan}
             onOpenTeamManagement={() => setCurrentView('team_management')}
-            onOpenPartnerManagement={() => setCurrentView('partner_management')}
+            onOpenPartnerManagement={() => handleSelectNexusCenter('partner_management')}
             showLegacyClaimedLeads={currentRole !== 'agent'}
             onOpenNewLead={() => setIsChoiceModalOpen(true)}
           />
@@ -1867,8 +1881,11 @@ export default function App() {
           />
         ) : currentView === 'partner_management' ? (
           /* Partner Management Page */
-          <PartnerManagementPage
+          <PartnerManagementCenter
+            role={currentRole === 'head' ? 'head' : currentRole === 'manager' ? 'manager' : 'rm'}
             partners={centerScopedPartners}
+            activeSection={partnerSection}
+            onSectionChange={setPartnerSection}
             onSelectPartner={(partner) => {
               setSelectedPartnerId(partner.id);
               setCurrentView('partner_detail');
@@ -1919,7 +1936,6 @@ export default function App() {
               setCurrentView('partner_form' as any);
             }}
             currentUserId={currentRole === 'head' ? 'HEAD' : 'U1001'}
-            isHead={currentRole === 'head'}
           />
         ) : currentView === 'team_member_detail' ? (
           /* Team Member Detail View */
@@ -1950,10 +1966,10 @@ export default function App() {
           <PartnerOnboardingModal
             onClose={() => {
               setEditingPartner(null);
-              setCurrentView('partner_management');
+              setCurrentView(currentRole === 'bde' ? 'bde' : 'partner_management');
             }}
-            bdOwnerId="U1001"
-            bdOwnerName="Arun"
+            bdOwnerId={currentRole === 'bde' ? 'bde_001' : 'U1001'}
+            bdOwnerName={currentRole === 'bde' ? 'BDE User' : 'Arun'}
             initialPartner={editingPartner || undefined}
             existingPartnerId={editingPartner?.id}
             headOffices={partners.map((p) => ({
@@ -1988,7 +2004,7 @@ export default function App() {
                   operatingAddress: master.operatingAddress ? { ...master.operatingAddress, street: master.operatingAddress.addressLine1 } : undefined,
                   bdeUserId: master.bdOwnerId,
                   bdeName: master.bdOwnerName,
-                  managerId: '',
+                  ...draftTeamOf(master.bdOwnerId),
                   locationId: '',
                   sourceCode: 'PARTNER_DRAFT',
                   createdAt: new Date().toISOString(),
@@ -2097,7 +2113,7 @@ export default function App() {
                 contactPersonName: contact.name, contactPersonEmail: contact.email, contactPersonPhone: contact.phone,
                 registeredAddress: { ...master.registeredAddress, street: master.registeredAddress.addressLine1 },
                 operatingAddress: master.operatingAddress ? { ...master.operatingAddress, street: master.operatingAddress.addressLine1 } : undefined,
-                bdeUserId: master.bdOwnerId, bdeName: master.bdOwnerName, managerId: '', locationId: '', sourceCode: 'PARTNER_DRAFT',
+                bdeUserId: master.bdOwnerId, bdeName: master.bdOwnerName, ...draftTeamOf(master.bdOwnerId), locationId: '', sourceCode: 'PARTNER_DRAFT',
                 createdAt: new Date().toISOString(), eligibleProducts: [], commissions: [], documents: [], totalLeadsGenerated: 0, leadsConverted: 0, activeLeads: 0,
                 approvalHistory: [], draftCreatedBy: master.bdOwnerId,
               };

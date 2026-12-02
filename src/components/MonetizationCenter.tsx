@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   BriefcaseBusiness,
-  Building2,
   CreditCard,
   Inbox,
   Landmark,
@@ -165,7 +164,6 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
               {roleLevel !== 'rm' && (
                 <>
                   <NavButton active={false} icon={Users} label="Team Management" onClick={() => onOpenTeamManagement?.()} />
-                  <NavButton active={false} icon={Building2} label="Partner Management" onClick={() => onOpenPartnerManagement?.()} />
                 </>
               )}
             </div>
@@ -222,7 +220,6 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
                 teamMembers={teamMembers}
                 onViewAllLeads={() => onViewAllLeads('all')}
                 onViewTeamManagement={onOpenTeamManagement}
-                onViewPartnerManagement={onOpenPartnerManagement}
               />
             )
           )}

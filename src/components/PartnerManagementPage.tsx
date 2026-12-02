@@ -33,7 +33,6 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'pending'>('all');
   const [sortBy, setSortBy] = useState<'name' | 'leads' | 'conversion'>('name');
   const [searchTerm, setSearchTerm] = useState('');
-  const [viewMode, setViewMode] = useState<'bde' | 'head'>('head');
 
   // Partner metrics
   const metrics = useMemo(() => {
@@ -97,88 +96,6 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* VIEW SWITCH */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900">Partner Management</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {viewMode === 'bde'
-              ? 'BDE view — onboard and track your partners'
-              : 'Head view — oversight and approvals across all partners'}
-          </p>
-        </div>
-        <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
-          <button
-            onClick={() => setViewMode('bde')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              viewMode === 'bde'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            BDE
-          </button>
-          <button
-            onClick={() => setViewMode('head')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              viewMode === 'head'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            Head
-          </button>
-        </div>
-      </div>
-
-      {/* PARTNER METRICS */}
-      <div className="grid grid-cols-5 gap-3">
-        {/* Total Partners */}
-        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            TOTAL
-          </div>
-          <div className="text-3xl font-bold text-slate-900">{metrics.partnerCount}</div>
-          <div className="text-xs text-slate-600 mt-2">Total partners</div>
-        </div>
-
-        {/* Active Partners */}
-        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            ACTIVE
-          </div>
-          <div className="text-3xl font-bold text-slate-900">{metrics.activePartners}</div>
-          <div className="text-xs text-slate-600 mt-2">Active partners</div>
-        </div>
-
-        {/* Total Leads */}
-        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            LEADS
-          </div>
-          <div className="text-3xl font-bold text-slate-900">{metrics.totalLeads}</div>
-          <div className="text-xs text-slate-600 mt-2">Total leads generated</div>
-        </div>
-
-        {/* Converted */}
-        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            CONVERTED
-          </div>
-          <div className="text-3xl font-bold text-slate-900">{metrics.totalConverted}</div>
-          <div className="text-xs text-slate-600 mt-2">Leads converted</div>
-        </div>
-
-        {/* Conversion Rate */}
-        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
-          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            RATE
-          </div>
-          <div className="text-3xl font-bold text-slate-900">{metrics.conversionRate}%</div>
-          <div className="text-xs text-slate-600 mt-2">Conversion rate</div>
-        </div>
-      </div>
-
       {/* FILTERS & SEARCH */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex gap-2 flex-1">
@@ -227,7 +144,7 @@ export const PartnerManagementPage: React.FC<PartnerManagementPageProps> = ({
 
         {/* Action Buttons */}
         <div className="flex gap-2">
-          {(viewMode === 'bde' || viewMode === 'head' || isHead) && (
+          {onOpenPartnerOnboarding && (
             <button
               onClick={onOpenPartnerOnboarding}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-all"
