@@ -864,3 +864,68 @@ This requirements document specifies a complete restructuring of the Lead Manage
 
 The implementation should follow database normalization principles, create proper foreign key relationships, enforce referential integrity, and provide API endpoints for both legacy compatibility and new normalized queries.
 
+
+
+## Approved Cross-Portal State and Product Application Model
+
+The normalized model SHALL distinguish the Lead lifecycle from product opportunities and product applications.
+
+### Lead lifecycle fields
+
+`Lead_Master` SHALL carry:
+
+- `lead_status`: `Open` or `Closed`
+- `lead_state`: `Pending Qualification`, `Not Qualified`, `Signup Pending`, or `Signed Up`
+- `lead_state_reason_code`: controlled reason code, required for `Not Qualified` and applicable signup outcomes
+
+Rules:
+
+1. `Not Qualified` SHALL set `lead_status` to `Closed`.
+2. `Signup Pending` and `Signed Up` SHALL keep `lead_status` `Open` unless a separate closure action occurs.
+3. Lead state SHALL describe Qualification and Signup only.
+4. Product application state and status SHALL NOT be stored as lead state.
+
+### Product opportunity and application tables
+
+`Lead_Product_Opportunity` SHALL represent identified product interest. It SHALL NOT create an application record until an RM starts work on the opportunity.
+
+When work starts, the system SHALL create one linked Product Application record containing:
+
+- `application_id`
+- `lead_id`
+- `product_opportunity_id`
+- `product`
+- `application_state`
+- `application_status`
+- `started_at`
+- `started_by`
+- `last_updated_at`
+
+`application_state` SHALL use:
+
+- `Not Started`
+- `Details Pending`
+- `Documents Pending`
+- `Ready to Submit`
+- `Submitted`
+- `Under Process`
+- `Decisioned`
+- `Completed`
+- `Closed`
+
+`application_status` SHALL use:
+
+- `Draft`
+- `Under Process`
+- `Approved / Sanctioned`
+- `PF Paid`
+- `Disbursed`
+- `Rejected`
+- `Withdrawn`
+- `Cancelled`
+
+Each Product Application SHALL have independent ownership, documents, activity, state, and status history. A status change for one product SHALL NOT change the Lead's Qualification or Signup state or reveal another product's information to a partner.
+
+### Partner-product access boundary
+
+A partner may access only the Lead data required to complete the student information for its linked Product Opportunity. A partner may see only the application state, application status, documents, missing details, and activity timeline for that product. The partner SHALL NOT see other Product Opportunities, other Product Applications, internal CRM activity, RM assignment, SLA data, qualification notes, or other partner information.

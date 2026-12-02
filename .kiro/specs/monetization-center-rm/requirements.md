@@ -114,3 +114,76 @@ The RM-facing Monetization Center is a new workspace for discovering, claiming, 
 3. WHEN Education Loan has no Product Opportunities owned by the Current RM, THE Monetization Center SHALL present the Education Loan empty state.
 4. WHEN Credit Card has no Product Opportunities owned by the Current RM, THE Monetization Center SHALL present the Credit Card empty state.
 5. WHEN a claim or data operation returns an error, THE Monetization Center SHALL show a descriptive error state and SHALL preserve the last known ownership state.
+
+
+## Approved State Model Update: Product Applications
+
+Monetization Center SHALL separate lead lifecycle state from product application state. A Lead may have multiple Product Opportunities, but a Product Application record SHALL be created only after an RM starts work on that Product Opportunity.
+
+### Product Opportunity
+
+A Product Opportunity identifies a product the student may pursue. It does not by itself represent an active application.
+
+| Field | Meaning |
+|---|---|
+| `lead_id` | Student lead associated with the opportunity |
+| `product` | Product being considered |
+| `opportunity_state` | Opportunity-level state such as `Interested`, `In Progress`, `Completed`, or `Closed` |
+| `started_at` | Timestamp when an RM begins work |
+| `started_by` | RM or system actor who began the work |
+
+### Product Application
+
+When an RM starts work on a Product Opportunity, the system SHALL create one Product Application record for that opportunity.
+
+| Field | Allowed values / meaning |
+|---|---|
+| `application_state` | `Not Started`, `Details Pending`, `Documents Pending`, `Ready to Submit`, `Submitted`, `Under Process`, `Decisioned`, `Completed`, `Closed` |
+| `application_status` | `Draft`, `Under Process`, `Approved / Sanctioned`, `PF Paid`, `Disbursed`, `Rejected`, `Withdrawn`, `Cancelled` |
+| `product` | Product-specific application type |
+| `lead_id` | Parent lead |
+| `product_opportunity_id` | Parent opportunity |
+| `application_id` | Unique application identifier |
+| `started_at` | Application creation timestamp |
+| `last_updated_at` | Latest application update timestamp |
+
+### Application rules
+
+1. A Product Application SHALL NOT be created when a Product Opportunity is only identified or interested.
+2. An RM starting work on a Product Opportunity SHALL create exactly one active Product Application for that opportunity.
+3. `application_state` SHALL describe the application workflow stage.
+4. `application_status` SHALL describe the current business or lender outcome.
+5. `Approved / Sanctioned`, `PF Paid`, `Disbursed`, and `Rejected` SHALL be application statuses, not lead states.
+6. Multiple Product Applications on the same Lead SHALL have independent states, statuses, owners, documents, and activity histories.
+7. A Product Application SHALL remain linked to its Product Opportunity and Lead for auditability.
+8. Lead-level `lead_status`, `lead_state`, and `lead_state_reason_code` SHALL remain unchanged when a single Product Application changes state.
+
+### Partner visibility
+
+A partner-facing portal SHALL receive only the Product Application and product-specific activity associated with the partner's Product Opportunity link. It SHALL NOT receive other Product Opportunities, other Product Applications, or their activities.
+
+For a partner-linked application, the portal MAY show:
+
+- Product name
+- Application state
+- Application status
+- Product-specific missing information
+- Product-specific documents
+- Product-specific requests from Nexus
+- Product-specific activity timeline
+
+The portal SHALL NOT show internal RM assignment, SLA data, qualification notes, internal CRM activity, or other products selected by the student.
+
+### Product-specific activity
+
+The first release SHALL support these partner-visible events where applicable:
+
+- `DOCUMENTS_REQUESTED`
+- `DOCUMENT_UPLOADED`
+- `DETAILS_REQUIRED`
+- `APPLICATION_SUBMITTED`
+- `APPLICATION_UNDER_PROCESS`
+- `APPLICATION_APPROVED_SANCTIONED`
+- `PROCESSING_FEE_PAID`
+- `APPLICATION_DISBURSED`
+- `APPLICATION_REJECTED`

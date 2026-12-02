@@ -140,3 +140,43 @@ The Acquire shell may use the supplied Nexus reference for visual direction. The
 1. Which users may release a Submit and Claim lead, and what validation or reason is required for release?
 2. Which notification channels, recipients, and delivery timing are required for new queue items, claims, signup confirmation, Handoff, and failed operations?
 3. How should the CRM Workspace handle a customer who confirms Signup without a recorded qualified decision?
+
+
+## Approved State Model Update: Lead Lifecycle
+
+The following lead-level fields are the source of truth for Qualification Center and remain separate from product application fields.
+
+| Field | Allowed values | Ownership |
+|---|---|---|
+| `lead_status` | `Open`, `Closed` | Nexus lifecycle workflow |
+| `lead_state` | `Pending Qualification`, `Not Qualified`, `Signup Pending`, `Signed Up` | Qualification and signup workflow |
+| `lead_state_reason_code` | Controlled reason code; required when the resulting state needs an explanation | Qualification workflow |
+
+### Lead state rules
+
+1. A new lead SHALL start with `lead_status = Open` and `lead_state = Pending Qualification`.
+2. When a lead is marked `Not Qualified`, the system SHALL set `lead_status = Closed`.
+3. When a lead is marked `Not Qualified`, `lead_state_reason_code` SHALL be required.
+4. When a lead is marked `Signup Pending`, the system SHALL keep `lead_status = Open`.
+5. When signup is confirmed, the system SHALL set `lead_state = Signed Up` and keep `lead_status = Open` unless a separate closure event occurs.
+6. A lead SHALL NOT contain product-specific application status in `lead_state` or `lead_state_reason_code`.
+
+### Approved reason codes
+
+The first release SHALL support these reason-code groups:
+
+- `NOT_INTERESTED`
+- `INVALID_CONTACT`
+- `DUPLICATE_LEAD`
+- `WRONG_LEAD`
+- `NO_FINANCIAL_NEED`
+- `OUTSIDE_SERVICE_AREA`
+- `NOT_ELIGIBLE`
+- `QUALIFIED_AWAITING_SIGNUP`
+- `SIGNUP_LINK_SENT`
+- `SIGNUP_DETAILS_PENDING`
+- `SIGNUP_VERIFICATION_PENDING`
+- `SIGNUP_CONFIRMED`
+- `OTHER`
+
+The system SHALL retain the actor, timestamp, previous lead status/state, resulting lead status/state, and reason code in the immutable audit history.
