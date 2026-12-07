@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { PARTNER_COUNTRY_OPTIONS } from './partnerCountries';
+import { ALL_MASTER_PRODUCTS } from '../../constants';
 import {
   MULTI_OFFICE_SCALES,
   PARTNER_TYPE_OPTIONS,
@@ -117,7 +118,6 @@ export const PartnerProfileForm: React.FC<PartnerProfileFormProps> = ({ initialV
         <div className="bi2">!</div>
         <div>
           <h1 style={{ fontSize: 20 }}>Complete your profile</h1>
-          <p>Your account isn't active yet. Fill in your business details and submit them. Once Zolve verifies them, you'll get your partner code.</p>
         </div>
       </div>
       {returnReason && <div className="formerr" style={{ display: 'block' }}>Your last submission was returned: {returnReason}. Update the details and submit again.</div>}
@@ -195,8 +195,21 @@ export const PartnerProfileForm: React.FC<PartnerProfileFormProps> = ({ initialV
 
         {step === 1 && (
           <div>
+            <h3 className="sec">Products you want to sell</h3>
+            <div className={`field full${errors.products ? ' err' : ''}`}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {ALL_MASTER_PRODUCTS.map((product) => {
+                  const on = values.products.includes(product);
+                  return (
+                    <button key={product} type="button" aria-pressed={on} onClick={() => { setValues((s) => ({ ...s, products: on ? s.products.filter((p) => p !== product) : [...s.products, product] })); clear('products'); }}
+                      style={{ padding: '7px 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer', border: on ? '1px solid #111827' : '1px solid #D1D5DB', background: on ? '#111827' : '#fff', color: on ? '#fff' : '#374151' }}>{product}</button>
+                  );
+                })}
+              </div>
+              <div className="msg">{errors.products}</div>
+            </div>
+
             <h3 className="sec">Country-wise business potential</h3>
-            <p className="note">Add each destination country and the estimated number of students per year you can send.</p>
             {values.potential.map((row, index) => {
               const taken = values.potential.filter((_, j) => j !== index).map((p) => p.country);
               return (
@@ -223,7 +236,6 @@ export const PartnerProfileForm: React.FC<PartnerProfileFormProps> = ({ initialV
         {step === 2 && (
           <div>
             <h3 className="sec">Documents</h3>
-            <p className="note">Upload clear copies. You can sign the partner agreement after verification.</p>
             {DOCS.map((doc) => (
               <div key={doc.type} className={`doc${errors[`doc.${doc.type}`] ? ' err' : ''}`}>
                 <div><b>{doc.label} {doc.required && <i>*</i>}</b><small>{values.docs[doc.type] || 'No file chosen'}</small></div>

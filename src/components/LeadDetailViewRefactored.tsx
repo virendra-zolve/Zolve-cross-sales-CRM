@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Save, Phone, ChevronDown, CheckCircle2, XCircle, Clock, UserRound, MessageCircle } from 'lucide-react';
-import { StudentLead, MasterProduct, ProductOpportunityStatus, ActivityItem, QualificationStatus } from '../types';
+import { StudentLead, MasterProduct, ProductOpportunity, ProductOpportunityStatus, ActivityItem, QualificationStatus } from '../types';
+import { Actor } from '../utils/disbursement';
 
 type DisqualificationReason = 'Not Interested' | 'Invalid Number' | 'Wrong Lead' | 'Other';
 const DISQUALIFICATION_REASONS: DisqualificationReason[] = ['Not Interested', 'Invalid Number', 'Wrong Lead', 'Other'];
@@ -21,6 +22,10 @@ interface LeadDetailViewRefactoredProps {
   onOpenZChat?: () => void;
   detailContext?: 'qualification' | 'monetization';
   readOnly?: boolean;
+  /** Current user for maker-checker; defaults to the RM. */
+  actor?: Actor;
+  /** Called after a checker approves a sale so the partner's commission can be recorded. */
+  onSaleApproved?: (lead: StudentLead, opportunity: ProductOpportunity, approvedBy: string) => void;
 }
 
 type MenuSection = 'profile' | 'academic' | 'financial' | 'documents' | 'activity' | 'products' | 'notes';
@@ -34,6 +39,8 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
   onOpenZChat,
   detailContext = 'qualification',
   readOnly = false,
+  actor = { name: CURRENT_RM, role: 'rm' },
+  onSaleApproved,
 }) => {
   const [draftLead, setDraftLead] = useState<StudentLead>(JSON.parse(JSON.stringify(lead)));
   const [currentSection, setCurrentSection] = useState<MenuSection>('profile');
@@ -209,13 +216,46 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
 
   const handleProductStatusChange = (product: MasterProduct, newStatus: ProductOpportunityStatus) => {
     setDraftLead(prev => {
-      const updatedOpps = prev.productOpportunities.map(opp =>
-        opp.product === product ? { ...opp, status: newStatus, completedSoldAt: newStatus === 'Completed / Sold' ? new Date().toISOString() : opp.completedSoldAt } : opp
-      );
+      const now = new Date().toISOString();
+      const updatedOpps = prev.productOpportunities.map(opp => {
+        if (opp.product !== product) return opp;
+        const updated: ProductOpportunity = { ...opp, status: newStatus, completedSoldAt: newStatus === 'Completed / Sold' ? now : opp.completedSoldAt };
+        // Marking a product sold is a maker action: a Manager or the Head has to approve it.
+        if (newStatus === 'Completed / Sold' && product !== 'Education Loan' && opp.saleApproval?.status !== 'Approved') {
+          updated.saleApproval = { status: 'Pending', submittedBy: actor.name, submittedAt: now };
+        } else if (newStatus !== 'Completed / Sold' && opp.saleApproval?.status !== 'Approved') {
+          delete updated.saleApproval;
+        }
+        return updated;
+      });
       return { ...prev, productOpportunities: updatedOpps };
     });
   };
-
+  // A checker's decision is saved straight away; it does not wait for the RM's Save.
+  const handleReviewSale = (product: MasterProduct, approve: boolean, reason?: string) => {
+    const now = new Date().toISOString();
+    const base = (lead.productOpportunities.find(opp => opp.product === product)?.saleApproval ? lead : draftLead);
+    const opportunity = base.productOpportunities.find(opp => opp.product === product);
+    if (!opportunity?.saleApproval) return;
+    const reviewed: ProductOpportunity = {
+      ...opportunity,
+      saleApproval: { ...opportunity.saleApproval, status: approve ? 'Approved' : 'Rejected', reviewedBy: actor.name, reviewedAt: now, rejectionReason: approve ? undefined : reason },
+    };
+    const updatedLead: StudentLead = {
+      ...base,
+      productOpportunities: base.productOpportunities.map(opp => (opp.product === product ? reviewed : opp)),
+      lastActionAt: now,
+      lastActionBy: actor.name,
+      activities: [{
+        id: `act_${Date.now()}`, timestamp: now, actor: actor.name, type: 'system',
+        title: approve ? `${product} sale approved` : `${product} sale rejected`,
+        description: `${product} marked sold by ${opportunity.saleApproval.submittedBy}; ${approve ? 'approved' : 'rejected'} by ${actor.name}.${reason ? ` Reason: ${reason}` : ''}`,
+      }, ...base.activities],
+    };
+    setDraftLead(updatedLead);
+    onUpdateLead(updatedLead);
+    if (approve) onSaleApproved?.(updatedLead, reviewed, actor.name);
+  };
   const activeProducts = draftLead.productOpportunities
     .filter((product) => draftLead.masterProducts?.[product.product])
     .map((product) => product.product);
@@ -583,6 +623,8 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
               onProductToggle={handleProductToggle}
               onProductStatusChange={handleProductStatusChange}
               onOpenEducationLoan={() => onOpenEducationLoan?.(draftLead)}
+              actor={actor}
+              onReviewSale={handleReviewSale}
             />
           )}
 

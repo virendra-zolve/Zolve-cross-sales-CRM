@@ -17,7 +17,7 @@ const validValues = () => ({
   ...initialProfileValues(account),
   partnerCountry: 'India', partnerType: 'Education Loan', partnerScale: 'Single Branch', panNumber: 'ABCDE1234F',
   reg: { line1: '1 MG Road', line2: '', city: 'Bengaluru', state: 'Karnataka', pincode: '560001', country: 'India' },
-  docs: { PAN: 'pan.pdf' },
+  docs: { PAN: 'pan.pdf' }, products: ['Education Loan'],
 });
 
 describe('partner profile', () => {
@@ -40,6 +40,12 @@ describe('partner profile', () => {
     expect(validateProfileStep({ ...validValues(), docs: {} }, 2)['doc.PAN']).toBeDefined();
   });
 
+  it('requires at least one product to sell and keeps the choice on the partner', () => {
+    expect(validateProfileStep({ ...validValues(), products: [] }, 1).products).toBeDefined();
+    const p = buildPartnerFromProfile({ ...validValues(), products: ['Education Loan', 'Insurance'] }, account, 'self_2', '2026-01-01T00:00:00.000Z');
+    expect(p.requestedProducts).toEqual(['Education Loan', 'Insurance']);
+    expect(p.eligibleProducts).toEqual([]);
+  });
   it('accepts a complete profile', () => {
     expect(firstInvalidStep(validValues())).toBe(-1);
   });

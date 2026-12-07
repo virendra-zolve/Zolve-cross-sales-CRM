@@ -49,6 +49,15 @@ export interface ProductOpportunity {
   transactionId?: string;
   createdAt: string;
   completedSoldAt?: string;
+  // Maker-checker: marking a product sold needs a Manager or Head to approve it.
+  saleApproval?: {
+    status: 'Pending' | 'Approved' | 'Rejected';
+    submittedBy: string;
+    submittedAt: string;
+    reviewedBy?: string;
+    reviewedAt?: string;
+    rejectionReason?: string;
+  };
 }
 
 export type CallingStatus = 
@@ -219,9 +228,28 @@ export interface LoanTranche {
   description: string;
   amount: string;
   targetDate: string;
-  status: 'Pending' | 'Scheduled' | 'Disbursed';
+  status: 'Pending' | 'Scheduled' | 'Disbursed' | 'Pending Approval' | 'Rejected';
   disbursedDate?: string;
   beneficiary: string;
+  // Maker-checker: the RM submits a tranche, a Manager or the Head approves it before it counts as disbursed.
+  lender?: string;
+  submittedBy?: string;
+  submittedAt?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
+}
+
+export type LenderName = 'Credila' | 'InCred' | 'SBI' | 'PNB';
+export type LenderStageStatus = 'Doc Pending' | 'Logged In' | 'Sanctioned' | 'PF Paid' | 'Disbursed' | 'Closed';
+export interface LenderTransition {
+  id: string;
+  lender: LenderName;
+  from: LenderStageStatus | null;
+  to: LenderStageStatus;
+  by: string;
+  at: string;
+  reason: string;
 }
 
 export interface LoanDocument {
@@ -263,8 +291,14 @@ export interface EducationLoanProfile {
   coApplicantOccupation?: string;
 
   // Lenders Applied
-  lendersAppliedTo?: ('Credila' | 'InCred' | 'SBI' | 'PNB')[];
-  lenderStatusMap?: Record<'Credila' | 'InCred' | 'SBI' | 'PNB', 'Doc Pending' | 'Logged In' | 'Sanctioned' | 'PF Paid' | 'Disbursed'>;
+  lendersAppliedTo?: LenderName[];
+  lenderStatusMap?: Partial<Record<LenderName, LenderStageStatus>>;
+  /** Optional PF amount per lender (not required to move to the next step). */
+  lenderPfAmounts?: Partial<Record<LenderName, string>>;
+  /** Status a lender held before it was closed, restored when it is reopened. */
+  lenderClosedFrom?: Partial<Record<LenderName, LenderStageStatus>>;
+  /** Every lender status change, including automatic Closed. */
+  lenderTransitions?: LenderTransition[];
 
   // University Cost
   tuitionFee?: string;
@@ -506,7 +540,7 @@ export interface PartnerOwnershipHistory {
 
 export interface PartnerActivity {
   id: string;
-  type: 'created' | 'updated' | 'submitted' | 'approved' | 'rejected' | 'reassigned' | 'document_review' | 'edit_requested';
+  type: 'created' | 'updated' | 'submitted' | 'approved' | 'rejected' | 'reassigned' | 'document_review' | 'edit_requested' | 'commission_approved' | 'invoice_raised' | 'payment_updated';
   title: string;
   description?: string;
   actor: string;
@@ -574,6 +608,8 @@ export interface Partner {
 
   // Products & Commission
   eligibleProducts: MasterProduct[];
+  /** Products the partner asked to sell in the portal profile. Zolve sets the approved products and commissions. */
+  requestedProducts?: string[];
   commissions: PartnerCommission[];
   commissionSlabs?: PartnerProductCommission[]; // richer slab-based structure (optional)
   commissionChangeRequests?: CommissionChangeRequest[]; // pending/approved/rejected change requests

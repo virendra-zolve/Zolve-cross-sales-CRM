@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Partner, StudentLead } from '../../types';
+import { CommissionRecord, Invoice } from '../../types/earnings';
 import { PartnerPortal } from '../PartnerPortal';
 import { PartnerLanding } from './PartnerLanding';
 import { LoginModal, SignupModal } from './PartnerAuthModals';
@@ -9,6 +10,9 @@ import { PartnerAccount, ProfileValues, initialProfileValues } from './partnerPr
 import './zolve-partner.css';
 
 interface PartnerPublicPortalProps {
+  commissionRecords?: CommissionRecord[];
+  invoices?: Invoice[];
+  onRaiseInvoice?: (partner: Partner, month: string) => string | undefined;
   partners: Partner[];
   leads: StudentLead[];
   account: PartnerAccount | null;
@@ -25,7 +29,7 @@ interface PartnerPublicPortalProps {
 
 /** Public entry for zolve.com/partner-portal: landing page, sign up, login, then the partner portal. */
 export const PartnerPublicPortal: React.FC<PartnerPublicPortalProps> = ({
-  partners, leads, account, onSignup, onLogin, onLogout, onSubmitProfile, onUploadLeads, onSelectLead, onExitToInternal,
+  commissionRecords, invoices, onRaiseInvoice, partners, leads, account, onSignup, onLogin, onLogout, onSubmitProfile, onUploadLeads, onSelectLead, onExitToInternal,
 }) => {
   const [modal, setModal] = useState<'signup' | 'login' | null>(null);
   const close = useCallback(() => setModal(null), []);
@@ -45,6 +49,9 @@ export const PartnerPublicPortal: React.FC<PartnerPublicPortalProps> = ({
         <div className="min-h-screen bg-[#f8fafc] px-3 py-4">
         <PartnerPortal
           mode="public"
+          commissionRecords={commissionRecords}
+          invoices={invoices}
+          onRaiseInvoice={onRaiseInvoice}
           partners={partners}
           leads={leads}
           lockedPartnerId={partner?.id}

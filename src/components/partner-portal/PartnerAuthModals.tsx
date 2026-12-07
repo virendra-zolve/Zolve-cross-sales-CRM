@@ -208,7 +208,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose, onSubmit,
           {error && <div className="formerr" style={{ display: 'block' }}>{error}</div>}
           <button className="btn btn-primary" type="submit">Login</button>
           <p className="swap">New to Zolve? <button type="button" className="lnk" onClick={onSwapToSignup}>Sign up</button></p>
-          <p className="demo-hint">Demo OTP is {DEMO_OTP}. Use the number you signed up with. To see an approved partner, use 9812345670.</p>
+          <button className="btn" type="button" style={{ width: '100%', marginTop: 10 }} onClick={() => { const message = onSubmit('9812345670'); if (message) setError(message); }}>Skip OTP: log in as demo partner (Pune Overseas Advisors LLP)</button>
+          <p className="demo-hint">Demo OTP is {DEMO_OTP}. Use the number you signed up with. Demo approved partner: 9812345670.</p>
         </form>
       </div>
     </div>

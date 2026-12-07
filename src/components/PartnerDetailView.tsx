@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { Partner, StudentLead } from '../types';
 import { LeadTable } from './LeadTable';
+import { CommissionRecord, Invoice } from '../types/earnings';
+import { PartnerEarningsPanel } from './PartnerEarningsPanel';
 
 interface BdOption {
   id: string;
@@ -41,9 +43,12 @@ interface PartnerDetailViewProps {
   onApproveEditRequest?: (partnerId: string) => void;
   onRejectEditRequest?: (partnerId: string, comment: string) => void;
   onReviewDocument?: (partnerId: string, fileName: string, decision: 'approve' | 'reject') => void;
+  /** Provide to show the read-only Earnings tab (BDE, Manager and Head only). */
+  commissionRecords?: CommissionRecord[];
+  invoices?: Invoice[];
 }
 
-type TabKey = 'details' | 'documents' | 'commissions' | 'restrictions' | 'leads' | 'activity';
+type TabKey = 'details' | 'documents' | 'commissions' | 'restrictions' | 'leads' | 'earnings' | 'activity';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'details', label: 'Partner Details' },
@@ -51,6 +56,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'documents', label: 'Documents' },
   { key: 'commissions', label: 'Commissions & Products' },
   { key: 'leads', label: 'Leads' },
+  { key: 'earnings', label: 'Earnings' },
   { key: 'activity', label: 'Activity' },
 ];
 
@@ -81,6 +87,8 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
   onApproveEditRequest,
   onRejectEditRequest,
   onReviewDocument,
+  commissionRecords,
+  invoices = [],
 }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('details');
   const [showReassign, setShowReassign] = useState(false);
@@ -218,7 +226,7 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
       {/* TABS */}
       <div className="bg-white border border-slate-200 rounded-xl">
         <div className="flex gap-0 border-b border-slate-200 px-2">
-          {TABS.map((t) => (
+          {TABS.filter((t) => t.key !== 'earnings' || commissionRecords).map((t) => (
             <button
               key={t.key}
               onClick={() => setActiveTab(t.key)}
@@ -432,6 +440,12 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
 
           {activeTab === 'commissions' && (
             <div className="space-y-3">
+              {partner.requestedProducts && partner.requestedProducts.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <span className="font-semibold text-slate-600">Partner wants to sell</span>
+                  {partner.requestedProducts.map((product) => <span key={product} className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 font-medium text-slate-700">{product}</span>)}
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Products & Commissions</h3>
                 <div className="flex gap-2">
@@ -545,6 +559,10 @@ export const PartnerDetailView: React.FC<PartnerDetailViewProps> = ({
                 onSelectLead={(lead) => onSelectLead?.(lead)}
               />
             </div>
+          )}
+
+          {activeTab === 'earnings' && commissionRecords && (
+            <PartnerEarningsPanel partner={partner} records={commissionRecords} invoices={invoices} />
           )}
 
           {activeTab === 'activity' && (

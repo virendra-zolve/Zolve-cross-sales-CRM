@@ -27,15 +27,27 @@ import {
   EducationLoanProfile, 
   LoanStage, 
   LoanTranche, 
-  LoanDocument 
+  LoanDocument,
+  LenderName,
+  LenderStageStatus,
+  ActivityItem,
 } from '../types';
+import { LenderStatusCards } from './LenderStatusCards';
+import { DisbursementPanel } from './DisbursementPanel';
+import { Actor, changeLenderStatus, reopenLender, validateTranche, nextTrancheNumber, ordinal } from '../utils/disbursement';
+import { currencyOf, formatMoney } from '../utils/money';
 
 interface EducationLoanDetailViewProps {
   lead: StudentLead;
   onBack: () => void;
   onUpdateLead: (updatedLead: StudentLead) => void;
   onInitiateCall?: (lead: StudentLead) => void;
+  actor?: Actor;
+  /** Called when a checker approves a tranche, so the partner system can record the commission. */
+  onDisbursementApproved?: (lead: StudentLead, tranche: LoanTranche, approvedBy: string) => void;
 }
+
+const DEFAULT_ACTOR: Actor = { name: 'Virendra (You)', role: 'rm' };
 
 const DEFAULT_DOCUMENTS: LoanDocument[] = [
   { id: 'doc-1', category: 'Student KYC', name: 'Student Passport (First & Last Page)', status: 'Verified', required: true },
@@ -95,6 +107,8 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
   onBack,
   onUpdateLead,
   onInitiateCall,
+  actor = DEFAULT_ACTOR,
+  onDisbursementApproved,
 }) => {
   // Existing loan opportunity or fallback
   const loanOpportunity = lead.productOpportunities.find(p => p.product === 'Education Loan');
@@ -136,6 +150,9 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
 
       documents: DEFAULT_DOCUMENTS,
       tranches: DEFAULT_TRANCHES,
+      lendersAppliedTo: ['Credila', 'InCred', 'SBI'] as LenderName[],
+      lenderStatusMap: { Credila: 'Sanctioned', InCred: 'Sanctioned', SBI: 'Logged In' } as Partial<Record<LenderName, LenderStageStatus>>,
+      lenderTransitions: [],
       lenderNotes: [
         'Sanction letter approved by Avanse credit committee at 10.25% floating ROI.',
         'First tranche of $25,000 wire transferred directly to University fee portal.',
@@ -198,7 +215,7 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
           ...p,
           amount: draftProfile.sanctionedAmount || p.amount,
           partner: draftProfile.lender || p.partner,
-          status: draftProfile.loanStage === 'Fully Disbursed' || draftProfile.loanStage === 'Partially Disbursed'
+          status: draftProfile.tranches.some(t => t.status === 'Disbursed')
             ? ('Completed / Sold' as const)
             : ('In Progress' as const),
           details: `Loan stage: ${draftProfile.loanStage}. Disbursed: ${draftProfile.disbursedAmount} of ${draftProfile.sanctionedAmount}.`,
@@ -207,17 +224,28 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
       return p;
     });
 
+    const newTransitions = (draftProfile.lenderTransitions || []).slice((initialProfile.lenderTransitions || []).length);
+    const lenderActivities: ActivityItem[] = newTransitions.map((t, i) => ({
+      id: `act_${Date.now()}_lt${i}`,
+      timestamp: t.at,
+      actor: t.by,
+      type: 'system',
+      title: `${t.lender}: ${t.from ?? 'New'} → ${t.to}`,
+      description: t.reason,
+    }));
+
     const updatedLead: StudentLead = {
       ...lead,
       loanProfile: draftProfile,
       productOpportunities: updatedOpportunities,
       lastActionAt: now,
-      lastActionBy: 'Virendra (Manager)',
+      lastActionBy: actor.name,
       activities: [
+        ...lenderActivities,
         {
           id: `act_${Date.now()}`,
           timestamp: now,
-          actor: 'Virendra (Manager)',
+          actor: actor.name,
           type: 'system',
           title: 'Education Loan File Updated',
           description: `Loan File ${draftProfile.loanFileId} (${draftProfile.lender}): Stage updated to "${draftProfile.loanStage}", Sanction: ${draftProfile.sanctionedAmount}, Disbursed: ${draftProfile.disbursedAmount}.`,
@@ -229,6 +257,82 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
     onUpdateLead(updatedLead);
     setSaveSuccessMessage('Education loan details committed successfully!');
     setTimeout(() => setSaveSuccessMessage(null), 2500);
+  };
+
+  const handleLenderStatus = (lender: LenderName, status: LenderStageStatus) =>
+    setDraftProfile(prev => changeLenderStatus(prev, lender, status, actor.name));
+  const handleLenderReopen = (lender: LenderName) =>
+    setDraftProfile(prev => reopenLender(prev, lender, actor.name));
+  const handlePfAmount = (lender: LenderName, amount: string) =>
+    setDraftProfile(prev => ({ ...prev, lenderPfAmounts: { ...(prev.lenderPfAmounts || {}), [lender]: amount } }));
+
+  // Tranche submit and review are committed straight away, not tied to the draft "Save" button.
+  const commitTranches = (tranches: LoanTranche[], extra: Partial<EducationLoanProfile> = {}, opportunityDone = false, activity?: { title: string; description: string }) => {
+    const now = new Date().toISOString();
+    const nextProfile: EducationLoanProfile = { ...draftProfile, ...extra, tranches };
+    const updatedLead: StudentLead = {
+      ...lead,
+      loanProfile: nextProfile,
+      productOpportunities: opportunityDone
+        ? lead.productOpportunities.map(p => p.product === 'Education Loan' ? { ...p, status: 'Completed / Sold' as const } : p)
+        : lead.productOpportunities,
+      lastActionAt: now,
+      lastActionBy: actor.name,
+      activities: activity
+        ? [{ id: `act_${Date.now()}`, timestamp: now, actor: actor.name, type: 'system', title: activity.title, description: activity.description } as ActivityItem, ...lead.activities]
+        : lead.activities,
+    };
+    setDraftProfile(nextProfile);
+    onUpdateLead(updatedLead);
+    return updatedLead;
+  };
+
+  const handleSubmitTranche = ({ amount, lender }: { amount: number; lender: LenderName }): string | undefined => {
+    const error = validateTranche(draftProfile, amount);
+    if (error) return error;
+    const number = nextTrancheNumber(draftProfile.tranches);
+    const now = new Date().toISOString();
+    const formatted = formatMoney(amount, currencyOf(draftProfile.sanctionedAmount));
+    const tranche: LoanTranche = {
+      id: `tr-${Date.now()}`,
+      trancheNumber: number,
+      description: `Disbursed ${ordinal(number)} tranche, ${formatted}`,
+      amount: formatted,
+      targetDate: new Date(now).toLocaleDateString('en-GB'),
+      status: 'Pending Approval',
+      beneficiary: lender,
+      lender,
+      submittedBy: actor.name,
+      submittedAt: now,
+    };
+    commitTranches([...draftProfile.tranches, tranche], {}, false, {
+      title: `Disbursement submitted for approval`,
+      description: `${lender}: ${ordinal(number)} tranche, ${formatted}, submitted by ${actor.name}.`,
+    });
+    return undefined;
+  };
+
+  const handleReviewTranche = (trancheId: string, approve: boolean, reason?: string) => {
+    const target = draftProfile.tranches.find(t => t.id === trancheId);
+    if (!target) return;
+    const now = new Date().toISOString();
+    const tranches = draftProfile.tranches.map(t => t.id !== trancheId ? t : approve
+      ? { ...t, status: 'Disbursed' as const, reviewedBy: actor.name, reviewedAt: now, disbursedDate: new Date(now).toLocaleDateString('en-GB') }
+      : { ...t, status: 'Rejected' as const, reviewedBy: actor.name, reviewedAt: now, rejectionReason: reason });
+    let extra: Partial<EducationLoanProfile> = {};
+    if (approve) {
+      const disbursedSum = tranches.filter(t => t.status === 'Disbursed').reduce((sum, t) => sum + (parseFloat(t.amount.replace(/[^0-9.]/g, '')) || 0), 0);
+      const sanctionedNum = parseFloat((draftProfile.sanctionedAmount || '').replace(/[^0-9.]/g, '')) || 0;
+      extra = {
+        disbursedAmount: formatMoney(disbursedSum, currencyOf(draftProfile.sanctionedAmount)),
+        loanStage: sanctionedNum > 0 && disbursedSum >= sanctionedNum ? 'Fully Disbursed' : 'Partially Disbursed',
+      };
+    }
+    const updated = commitTranches(tranches, extra, approve, {
+      title: approve ? 'Disbursement approved' : 'Disbursement rejected',
+      description: `${ordinal(target.trancheNumber)} tranche, ${target.amount}, ${approve ? 'approved' : 'rejected'} by ${actor.name}${reason ? `: ${reason}` : ''}.`,
+    });
+    if (approve) onDisbursementApproved?.(updated, { ...target, status: 'Disbursed', reviewedBy: actor.name, reviewedAt: now }, actor.name);
   };
 
   const getStageColor = (stage: LoanStage) => {
@@ -357,7 +461,7 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          Disbursement Tranches ({draftProfile.tranches.length})
+          Disbursement ({draftProfile.tranches.length})
         </button>
         <button
           onClick={() => setActiveTab('documents')}
@@ -476,28 +580,18 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
                   </div>
                 </div>
 
-                {(draftProfile.lendersAppliedTo || []).map(lender => (
-                  <div key={lender}>
-                    <label className="text-[11px] text-slate-500 font-medium block">{lender} Status</label>
-                    <select
-                      value={draftProfile.lenderStatusMap?.[lender] || 'Doc Pending'}
-                      onChange={e => {
-                        const statusMap = draftProfile.lenderStatusMap || {};
-                        handleFieldChange('lenderStatusMap', {
-                          ...statusMap,
-                          [lender]: e.target.value as any
-                        });
-                      }}
-                      className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg font-semibold text-xs text-slate-900 focus:bg-white"
-                    >
-                      <option value="Doc Pending">Doc Pending</option>
-                      <option value="Logged In">Logged In</option>
-                      <option value="Sanctioned">Sanctioned</option>
-                      <option value="PF Paid">PF Paid</option>
-                      <option value="Disbursed">Disbursed</option>
-                    </select>
-                  </div>
-                ))}
+                <div className="col-span-2">
+                  <LenderStatusCards
+                    lenders={(draftProfile.lendersAppliedTo || []) as LenderName[]}
+                    statusMap={draftProfile.lenderStatusMap || {}}
+                    pfAmounts={draftProfile.lenderPfAmounts || {}}
+                    transitions={draftProfile.lenderTransitions || []}
+                    onChangeStatus={handleLenderStatus}
+                    onPfAmountChange={handlePfAmount}
+                    onReopen={handleLenderReopen}
+                    onAddTranche={() => setActiveTab('disbursement')}
+                  />
+                </div>
               </div>
             </div>
 
@@ -572,76 +666,14 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
         </div>
       )}
 
-      {/* TAB 2: DISBURSEMENT TRANCHES */}
+      {/* TAB 2: DISBURSEMENT (maker-checker) */}
       {activeTab === 'disbursement' && (
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Send className="w-4 h-4 text-[#2563EB]" />
-                <span>Disbursement Tranche Schedule</span>
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Semester-wise tuition remittances to foreign university & living expense wires.
-              </p>
-            </div>
-            <div className="text-right">
-              <span className="text-xs text-slate-500 block">Total Sanctioned</span>
-              <span className="text-lg font-bold text-slate-900 font-mono">{draftProfile.sanctionedAmount}</span>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                <tr>
-                  <th className="p-3">#</th>
-                  <th className="p-3">Description & Purpose</th>
-                  <th className="p-3">Beneficiary Account</th>
-                  <th className="p-3 text-right">Amount</th>
-                  <th className="p-3">Target Date</th>
-                  <th className="p-3 text-center">Status</th>
-                  <th className="p-3">Disbursed Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 bg-white">
-                {draftProfile.tranches.map((tranche) => (
-                  <tr key={tranche.id} className="hover:bg-slate-50">
-                    <td className="p-3 font-mono font-bold text-slate-500">
-                      T{tranche.trancheNumber}
-                    </td>
-                    <td className="p-3 font-semibold text-slate-800">
-                      {tranche.description}
-                    </td>
-                    <td className="p-3 text-slate-600">
-                      {tranche.beneficiary}
-                    </td>
-                    <td className="p-3 text-right font-mono font-bold text-slate-900">
-                      {tranche.amount}
-                    </td>
-                    <td className="p-3 text-slate-600 font-mono">
-                      {tranche.targetDate}
-                    </td>
-                    <td className="p-3 text-center">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                        tranche.status === 'Disbursed'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : tranche.status === 'Scheduled'
-                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                          : 'bg-amber-50 text-amber-700 border border-amber-200'
-                      }`}>
-                        {tranche.status}
-                      </span>
-                    </td>
-                    <td className="p-3 text-slate-600 font-mono">
-                      {tranche.disbursedDate || '-'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DisbursementPanel
+          profile={draftProfile}
+          actor={actor}
+          onSubmitTranche={handleSubmitTranche}
+          onReview={handleReviewTranche}
+        />
       )}
 
       {/* TAB 3: DOCUMENTS & KYC */}

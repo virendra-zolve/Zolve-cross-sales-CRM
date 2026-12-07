@@ -38,6 +38,12 @@ import { TeamMemberDetailView } from './components/TeamMemberDetailView';
 import { PartnerDetailView } from './components/PartnerDetailView';
 import { LeadDetailViewRefactored } from './components/LeadDetailViewRefactored';
 import { EducationLoanDetailView } from './components/EducationLoanDetailView';
+import { FinanceWorkspace } from './components/FinanceWorkspace';
+import { CommissionRecord, Invoice, InvoiceStatus } from './types/earnings';
+import { SEED_COMMISSION_RECORDS, SEED_INVOICES } from './data/earningsSeed';
+import { commissionFor, raiseInvoice as buildInvoice, setInvoiceStatus } from './utils/earnings';
+import { parseAmount, currencyOf, formatMoney } from './utils/money';
+import type { Actor } from './utils/disbursement';
 import EducationLoanJourneyPage from './components/EducationLoanJourneyPage';
 import { BulkUploadModal } from './components/BulkUploadModal';
 import { NewLeadModal } from './components/NewLeadModal';
@@ -500,6 +506,8 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_active_001',
+    requestedProducts: ['Education Loan', 'Accommodation'],
+    bankDetails: { accountOwnerName: 'Pune Overseas Advisors LLP', bankName: 'HDFC BANK LIMITED', accountNumber: '50200011223344', ifscCode: 'HDFC0000123', accountType: 'Current' },
     partnerCode: 'CP_IND_ST_001',
     businessName: 'Pune Overseas Advisors LLP',
     ownerName: 'Rohit Deshmukh',
@@ -547,6 +555,8 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_active_002',
+    requestedProducts: ['Bank Account', 'Credit Card'],
+    bankDetails: { accountOwnerName: 'Hyderabad Fintech Partners', bankName: 'ICICI Bank Limited', accountNumber: '000405123456', ifscCode: 'ICIC0000004', accountType: 'Current' },
     partnerCode: 'CP_IND_ST_002',
     businessName: 'Hyderabad Fintech Partners',
     ownerName: 'Kiran Rao',
@@ -595,6 +605,8 @@ const DUMMY_PENDING_PARTNERS: Partner[] = [
   },
   {
     id: 'partner_active_003',
+    requestedProducts: ['Insurance', 'Education Loan'],
+    bankDetails: { accountOwnerName: 'Chennai Study Links', bankName: 'State Bank of India', accountNumber: '32145678901', ifscCode: 'SBIN0001234', accountType: 'Current' },
     partnerCode: 'CP_IND_ST_003',
     businessName: 'Chennai Study Links',
     ownerName: 'Suresh Iyer',
@@ -1117,6 +1129,8 @@ export default function App() {
     const storedIds = new Set(partnerStore.partners.map((partner) => partner.id));
     return [...partnerStore.partners, ...MOCK_PARTNERS.filter((partner) => !storedIds.has(partner.id))];
   });
+  const [commissionRecords, setCommissionRecords] = useState<CommissionRecord[]>(SEED_COMMISSION_RECORDS);
+  const [invoices, setInvoices] = useState<Invoice[]>(SEED_INVOICES);
   const [onPartnerPortalRoute, setOnPartnerPortalRoute] = useState<boolean>(false);
   const [partnerAccounts, setPartnerAccounts] = useState<PartnerAccount[]>(partnerStore.accounts);
   const [partnerSessionPhone, setPartnerSessionPhone] = useState<string | null>(partnerStore.sessionPhone);
@@ -1133,7 +1147,7 @@ export default function App() {
   const [selectedLoanProductFlow, setSelectedLoanProductFlow] = useState<any>(null);
   const [selectedTeamMemberId, setSelectedTeamMemberId] = useState<string | null>(null);
   const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
-  const [currentRole, setCurrentRole] = useState<'agent' | 'team_lead' | 'manager' | 'head' | 'bde' | 'qualification' | 'partner_mgmt'>('agent');
+  const [currentRole, setCurrentRole] = useState<'agent' | 'team_lead' | 'manager' | 'head' | 'bde' | 'finance' | 'qualification' | 'partner_mgmt'>('agent');
   const [kpiFilter, setKpiFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -1407,7 +1421,8 @@ export default function App() {
   const handleSelectNexusCenter = (center: 'qualification' | 'monetization' | 'partner_management') => {
     // Role levels (RM / Manager / Head) carry across centers; BDE only exists in Partner Management.
     const keepsRole = currentRole === 'agent' || currentRole === 'manager' || currentRole === 'head';
-    const nextRole = keepsRole ? currentRole : center === 'partner_management' && currentRole === 'bde' ? 'bde' : 'agent';
+    const staysInPartnerMgmt = center === 'partner_management' && (currentRole === 'bde' || currentRole === 'finance');
+    const nextRole = keepsRole ? currentRole : staysInPartnerMgmt ? currentRole : 'agent';
     const nextView = center === 'partner_management' && nextRole === 'bde' ? 'bde' : center;
     setCurrentRole(nextRole);
     setActiveNexusCenter(center);
@@ -1416,21 +1431,87 @@ export default function App() {
     setSelectedLeadId(null);
   };
 
-  const handleSwitchRole = (role: 'agent' | 'team_lead' | 'manager' | 'head' | 'bde' | 'qualification' | 'partner_mgmt') => {
+  const handleSwitchRole = (role: 'agent' | 'team_lead' | 'manager' | 'head' | 'bde' | 'finance' | 'qualification' | 'partner_mgmt') => {
     setCurrentRole(role);
-    if (role === 'bde') setActiveNexusCenter('partner_management');
+    if (role === 'bde' || role === 'finance') setActiveNexusCenter('partner_management');
     const viewMap: Record<string, 'dashboard' | 'monetization' | 'head' | 'bde' | 'qualification' | 'manager' | 'partner_management'> = {
       agent: activeNexusCenter,
       team_lead: 'dashboard',
       manager: activeNexusCenter,
       head: activeNexusCenter,
       bde: 'bde',
+      finance: 'partner_management',
       qualification: 'qualification',
       partner_mgmt: 'partner_management',
     };
     setCurrentView(viewMap[role] as any);
     setLastDashboardView(viewMap[role] as any);
     setSelectedLeadId(null);
+  };
+
+  // Who is acting, for maker-checker. RM and BDE submit; Manager (Checker 1) and Head (Checker 2) approve.
+  const actor: Actor =
+    currentRole === 'head' ? { name: 'Head User', role: 'head' }
+    : currentRole === 'manager' ? { name: 'Manager Virendra', role: 'manager' }
+    : currentRole === 'bde' ? { name: 'BDE User', role: 'bde' }
+    : { name: 'Virendra (You)', role: 'rm' };
+
+  /** Adds an approved commission for the lead's partner (if any) and notes it in the partner's activity. */
+  const recordCommission = (lead: StudentLead, product: string, description: string, base: number, approvedBy: string, eventId: string, currency: string) => {
+    const partner = partners.find((item) => item.partnerCode && item.partnerCode === lead.partnerCode);
+    if (!partner) return;
+    const id = `cr_${eventId}`;
+    if (commissionRecords.some((record) => record.id === id)) return;
+    const commissionAmount = commissionFor(partner, product, base);
+    const now = new Date().toISOString();
+    setCommissionRecords((previous) => [...previous, {
+      id, partnerId: partner.id, partnerCode: partner.partnerCode || '', leadId: lead.id, studentName: lead.studentName,
+      product, description, baseAmount: base, currency, commissionAmount, approvedAt: now, approvedBy,
+    }]);
+    setPartners((previous) => previous.map((item) => item.id !== partner.id ? item : {
+      ...item,
+      activityHistory: [...(item.activityHistory || []), {
+        id: `activity-${partner.id}-${now}-${id}`, type: 'commission_approved', title: 'Commission approved',
+        description: `${lead.studentName}: ${product}, ${description}. Commission ${formatMoney(commissionAmount, currency)}.`, actor: approvedBy, timestamp: now,
+      }],
+    }));
+  };
+
+  const handleDisbursementApproved = (lead: StudentLead, tranche: { id: string; trancheNumber: number; amount: string }, approvedBy: string) =>
+    recordCommission(lead, 'Education Loan', `Tranche ${tranche.trancheNumber}`, parseAmount(tranche.amount), approvedBy, `${lead.id}_${tranche.id}`, currencyOf(tranche.amount));
+
+  const handleSaleApproved = (lead: StudentLead, opportunity: { id: string; product: string; amount?: string }, approvedBy: string) =>
+    recordCommission(lead, opportunity.product, 'Product sold', parseAmount(opportunity.amount), approvedBy, `${lead.id}_${opportunity.id}`, currencyOf(opportunity.amount));
+
+  const handleRaiseInvoice = (partner: Partner, month: string, raisedBy: string): string | undefined => {
+    const result = buildInvoice(commissionRecords, invoices, partner, month, raisedBy);
+    if ('error' in result) return result.error;
+    const now = new Date().toISOString();
+    setInvoices((previous) => [...previous, result.invoice]);
+    setPartners((previous) => previous.map((item) => item.id !== partner.id ? item : {
+      ...item,
+      activityHistory: [...(item.activityHistory || []), {
+        id: `activity-${partner.id}-${now}-inv`, type: 'invoice_raised', title: 'Invoice raised',
+        description: `${result.invoice.invoiceNo} for ${formatMoney(result.invoice.amount, result.invoice.currency)}.`, actor: raisedBy, timestamp: now,
+      }],
+    }));
+    return undefined;
+  };
+
+  const handleInvoiceStatus = (invoiceId: string, status: Exclude<InvoiceStatus, 'Raised'>, note?: string): string | undefined => {
+    const result = setInvoiceStatus(invoices, invoiceId, status, 'Finance Team', note);
+    if ('error' in result) return result.error;
+    const target = invoices.find((invoice) => invoice.id === invoiceId)!;
+    const now = new Date().toISOString();
+    setInvoices(result.invoices);
+    setPartners((previous) => previous.map((item) => item.id !== target.partnerId ? item : {
+      ...item,
+      activityHistory: [...(item.activityHistory || []), {
+        id: `activity-${item.id}-${now}-pay`, type: 'payment_updated', title: `Invoice ${status.toLowerCase()}`,
+        description: `${target.invoiceNo} marked ${status}${note ? `: ${note}` : ''}.`, actor: 'Finance Team', timestamp: now,
+      }],
+    }));
+    return undefined;
   };
 
   const handleNavigateToAllLeads = (filter = 'all') => {
@@ -1713,6 +1794,9 @@ export default function App() {
   if (onPartnerPortalRoute) {
     return (
       <PartnerPublicPortal
+        commissionRecords={commissionRecords}
+        invoices={invoices}
+        onRaiseInvoice={(partner, month) => handleRaiseInvoice(partner, month, partnerAccount?.name || partner.businessName)}
         partners={partners}
         leads={leads}
         account={partnerAccount}
@@ -1768,7 +1852,7 @@ export default function App() {
             { role: 'agent' as const, label: 'RM' },
             { role: 'manager' as const, label: 'Manager' },
             { role: 'head' as const, label: 'Head' },
-            ...(activeNexusCenter === 'partner_management' ? [{ role: 'bde' as const, label: 'BDE' }] : []),
+            ...(activeNexusCenter === 'partner_management' ? [{ role: 'bde' as const, label: 'BDE' }, { role: 'finance' as const, label: 'Finance' }] : []),
           ].map(({ role, label }) => (
             <button key={role} type="button" onClick={() => handleSwitchRole(role)} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentRole === role ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
               {label}
@@ -1827,6 +1911,9 @@ export default function App() {
           )
         ) : currentView === 'partner_portal' ? (
           <PartnerPortal
+            commissionRecords={commissionRecords}
+            invoices={invoices}
+            onRaiseInvoice={(partner, month) => handleRaiseInvoice(partner, month, partner.businessName)}
             partners={partners}
             leads={leads}
             onUploadLeads={(uploadedLeads) => setLeads((previous) => [...uploadedLeads, ...previous])}
@@ -1966,6 +2053,8 @@ export default function App() {
             }}
             onOpenTeamOnboarding={() => setIsTeamOnboardingOpen(true)}
           />
+        ) : currentView === 'partner_management' && currentRole === 'finance' ? (
+          <FinanceWorkspace partners={partners} invoices={invoices} records={commissionRecords} financeName="Finance Team" onUpdateStatus={handleInvoiceStatus} />
         ) : currentView === 'partner_management' ? (
           /* Partner Management Page */
           <PartnerManagementCenter
@@ -2211,6 +2300,8 @@ export default function App() {
         ) : currentView === 'partner_detail' ? (
           selectedPartnerId ? (
             <PartnerDetailView
+              commissionRecords={currentRole === 'agent' ? undefined : commissionRecords}
+              invoices={invoices}
               partner={partners.find(p => p.id === selectedPartnerId)!}
               partnerLeads={leads.filter(l => l.partnerCode === partners.find(p => p.id === selectedPartnerId)?.partnerCode)}
               onBack={() => setCurrentView(currentRole === 'bde' ? 'bde' : 'partner_management')}
@@ -2414,6 +2505,8 @@ export default function App() {
               onBack={() => setCurrentView('detail')}
               onUpdateLead={handleUpdateLead}
               onInitiateCall={handleInitiateCall}
+              actor={actor}
+              onDisbursementApproved={handleDisbursementApproved}
             />
           ) : (
             <div className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
@@ -2438,6 +2531,8 @@ export default function App() {
               onOpenEducationLoan={handleOpenEducationLoan}
               onOpenZChat={handleOpenZChatFromDetail}
               detailContext={lastDashboardView === 'monetization' ? 'monetization' : 'qualification'}
+              actor={actor}
+              onSaleApproved={handleSaleApproved}
             />
           )
         )}

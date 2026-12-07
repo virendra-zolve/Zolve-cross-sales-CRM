@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, BarChart3, FileUp, LayoutDashboard, ListChecks, LogOut, Menu, Upload, UserCircle, Users, X } from 'lucide-react';
+import { ArrowLeft, FileUp, Wallet, LayoutDashboard, ListChecks, LogOut, Menu, Upload, UserCircle, Users, X } from 'lucide-react';
 import { Partner, StudentLead } from '../types';
+import { CommissionRecord, Invoice } from '../types/earnings';
+import { PartnerEarningsPanel } from './PartnerEarningsPanel';
 import { LeadTable } from './LeadTable';
 
-export type PartnerPortalSection = 'profile' | 'dashboard' | 'upload' | 'leads' | 'performance';
+export type PartnerPortalSection = 'profile' | 'dashboard' | 'upload' | 'leads' | 'earnings';
 
 interface PartnerPortalProps {
   partners: Partner[];
@@ -19,16 +21,19 @@ interface PartnerPortalProps {
   /** Public mode: content for the Profile section (form, pending status or read-only profile). */
   profileContent?: React.ReactNode;
   onLogout?: () => void;
+  commissionRecords?: CommissionRecord[];
+  invoices?: Invoice[];
+  onRaiseInvoice?: (partner: Partner, month: string) => string | undefined;
 }
 
 const profileNavItem = { id: 'profile' as PartnerPortalSection, label: 'Profile', icon: UserCircle };
 const navigationItems: Array<{ id: PartnerPortalSection; label: string; icon: React.ElementType }> = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'leads', label: 'My Leads', icon: ListChecks },
-  { id: 'performance', label: 'Performance', icon: BarChart3 },
+  { id: 'earnings', label: 'Earnings', icon: Wallet },
 ];
 
-export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, onUploadLeads, onSelectLead, onBackToNexus, mode = 'preview', lockedPartnerId, accountName, profileContent, onLogout }) => {
+export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, onUploadLeads, onSelectLead, onBackToNexus, mode = 'preview', lockedPartnerId, accountName, profileContent, onLogout, commissionRecords = [], invoices = [], onRaiseInvoice }) => {
   const isPublic = mode === 'public';
   const lockedPartner = isPublic ? partners.find((partner) => partner.id === lockedPartnerId) : undefined;
   const isApproved = !isPublic || lockedPartner?.status === 'Active';
@@ -117,7 +122,6 @@ export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, o
         <div className="mb-8 flex items-center justify-between px-2">
           <div>
             <p className="text-lg font-bold tracking-tight text-slate-900">Partner Portal</p>
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">External workspace</p>
           </div>
           <button type="button" aria-label="Close partner portal navigation" onClick={() => setMobileNavOpen(false)} className="text-slate-400 lg:hidden"><X className="h-5 w-5" /></button>
         </div>
@@ -156,7 +160,7 @@ export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, o
 
       <section className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         <div className="mx-auto max-w-[1500px]">
-          <div className="mb-6 flex items-start justify-between gap-4"><div><h1 className="text-2xl font-bold tracking-tight text-slate-900">{visibleNavigation.find((item) => item.id === activeSection)?.label}</h1><p className="mt-1 text-sm text-slate-500">{selectedPartner?.businessName || 'Partner account'} · secure partner workspace</p></div>{isApproved && activeSection !== 'profile' && <button type="button" onClick={() => { setAddLeadMode('choice'); setShowAddLeadModal(true); }} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"><Upload className="h-4 w-4" /> Add Leads</button>}</div>
+          <div className="mb-6 flex items-start justify-between gap-4"><div><h1 className="text-2xl font-bold tracking-tight text-slate-900">{visibleNavigation.find((item) => item.id === activeSection)?.label}</h1></div>{isApproved && activeSection !== 'profile' && <button type="button" onClick={() => { setAddLeadMode('choice'); setShowAddLeadModal(true); }} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"><Upload className="h-4 w-4" /> Add Leads</button>}</div>
 
           {isPublic && activeSection === 'profile' && <div className="mx-auto max-w-[860px]">{profileContent}</div>}
           {!isApproved && activeSection !== 'profile' && (
@@ -179,27 +183,35 @@ export const PartnerPortal: React.FC<PartnerPortalProps> = ({ partners, leads, o
 
           {isApproved && activeSection === 'upload' && (
             <div className="grid gap-4 lg:grid-cols-2">
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><h2 className="text-base font-bold text-slate-900">Upload lead file</h2><p className="mt-1 text-xs text-slate-500">Mock CSV upload. Leads are attributed to the selected partner.</p><label className="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center hover:border-slate-400"><FileUp className="h-7 w-7 text-slate-400" /><span className="mt-2 text-sm font-semibold text-slate-700">Choose CSV file</span><span className="mt-1 text-xs text-slate-500">{fileName || 'No file selected'}</span><input type="file" accept=".csv,.xlsx" className="hidden" onChange={(event) => setFileName(event.target.files?.[0]?.name || '')} /></label><button type="button" disabled={!fileName} onClick={handleFileUpload} className="mt-4 w-full rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">Import Leads</button></section>
+              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><h2 className="text-base font-bold text-slate-900">Upload lead file</h2><label className="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center hover:border-slate-400"><FileUp className="h-7 w-7 text-slate-400" /><span className="mt-2 text-sm font-semibold text-slate-700">Choose CSV file</span><span className="mt-1 text-xs text-slate-500">{fileName || 'No file selected'}</span><input type="file" accept=".csv,.xlsx" className="hidden" onChange={(event) => setFileName(event.target.files?.[0]?.name || '')} /></label><button type="button" disabled={!fileName} onClick={handleFileUpload} className="mt-4 w-full rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">Import Leads</button></section>
               <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><h2 className="text-base font-bold text-slate-900">Add a lead manually</h2><div className="mt-4 space-y-3"><input value={leadName} onChange={(event) => setLeadName(event.target.value)} placeholder="Student name" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-400" /><input value={leadEmail} onChange={(event) => setLeadEmail(event.target.value)} placeholder="Email" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-400" /><input value={leadPhone} onChange={(event) => setLeadPhone(event.target.value)} placeholder="Phone" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-400" /><button type="button" disabled={!leadName.trim()} onClick={submitManualLead} className="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">Submit Lead</button></div></section>
               {uploadMessage && <p className="lg:col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">{uploadMessage}</p>}
             </div>
           )}
 
-          {isApproved && activeSection === 'leads' && <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><div className="mb-3 border-b border-slate-100 pb-3"><h2 className="text-base font-bold text-slate-900">My Leads</h2><p className="mt-1 text-xs text-slate-500">Leads submitted by this partner account.</p></div><LeadTable leads={partnerLeads} onSelectLead={onSelectLead} enableColumnFilter={false} /></section>}
+          {isApproved && activeSection === 'leads' && <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"><div className="mb-3 border-b border-slate-100 pb-3"><h2 className="text-base font-bold text-slate-900">My Leads</h2></div><LeadTable leads={partnerLeads} onSelectLead={onSelectLead} enableColumnFilter={false} /></section>}
 
-          {isApproved && activeSection === 'performance' && <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><div className="flex items-center gap-3"><BarChart3 className="h-5 w-5 text-slate-400" /><div><h2 className="text-base font-bold text-slate-900">Performance</h2><p className="mt-1 text-xs text-slate-500">Lead funnel performance for this partner account.</p></div></div><div className="mt-5 grid gap-3 sm:grid-cols-3"><MetricCard label="TOTAL" value={partnerLeads.length} detail="Submitted" /><MetricCard label="QUALIFIED" value={qualifiedLeads} detail="Accepted" /><MetricCard label="SIGNED UP" value={convertedLeads} detail="Converted" /></div></section>}
+          {isApproved && activeSection === 'earnings' && selectedPartner && (
+            <PartnerEarningsPanel
+              partner={selectedPartner}
+              records={commissionRecords}
+              invoices={invoices}
+              onRaiseInvoice={onRaiseInvoice ? (month) => onRaiseInvoice(selectedPartner, month) : undefined}
+            />
+          )}
+
           {showAddLeadModal && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
               <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
-                  <div><h2 className="text-sm font-bold text-slate-900">Add Leads</h2><p className="mt-1 text-[11px] text-slate-500">Submit leads to Nexus for qualification.</p></div>
+                  <div><h2 className="text-sm font-bold text-slate-900">Add Leads</h2></div>
                   <button type="button" onClick={() => setShowAddLeadModal(false)} className="text-slate-400 hover:text-slate-700">✕</button>
                 </div>
                 <div className="p-5">
                   {addLeadMode === 'choice' && (
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <button type="button" onClick={() => setAddLeadMode('upload')} className="rounded-lg border border-slate-200 p-4 text-left transition-colors hover:border-slate-400 hover:bg-slate-50"><FileUp className="h-5 w-5 text-slate-500" /><p className="mt-3 text-sm font-semibold text-slate-900">Upload file</p><p className="mt-1 text-xs text-slate-500">Upload CSV or XLSX leads.</p></button>
-                      <button type="button" onClick={() => setAddLeadMode('manual')} className="rounded-lg border border-slate-200 p-4 text-left transition-colors hover:border-slate-400 hover:bg-slate-50"><Users className="h-5 w-5 text-slate-500" /><p className="mt-3 text-sm font-semibold text-slate-900">Add manually</p><p className="mt-1 text-xs text-slate-500">Enter one student lead.</p></button>
+                      <button type="button" onClick={() => setAddLeadMode('upload')} className="rounded-lg border border-slate-200 p-4 text-left transition-colors hover:border-slate-400 hover:bg-slate-50"><FileUp className="h-5 w-5 text-slate-500" /><p className="mt-3 text-sm font-semibold text-slate-900">Upload file</p></button>
+                      <button type="button" onClick={() => setAddLeadMode('manual')} className="rounded-lg border border-slate-200 p-4 text-left transition-colors hover:border-slate-400 hover:bg-slate-50"><Users className="h-5 w-5 text-slate-500" /><p className="mt-3 text-sm font-semibold text-slate-900">Add manually</p></button>
                     </div>
                   )}
                   {addLeadMode === 'upload' && (

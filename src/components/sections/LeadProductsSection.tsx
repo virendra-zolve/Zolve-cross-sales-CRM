@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 import { ShoppingBag, Plus, Zap, ExternalLink } from 'lucide-react';
 import { MasterProduct, ProductOpportunity, ProductOpportunityStatus } from '../../types';
+import { Actor, canReview } from '../../utils/disbursement';
 
 interface LeadProductsSectionProps {
   lead: any;
   onProductToggle?: (product: MasterProduct, isActive: boolean) => void;
   onProductStatusChange?: (product: MasterProduct, newStatus: ProductOpportunityStatus) => void;
   onOpenEducationLoan?: () => void;
+  /** Current user, used for the maker-checker review of sold products. */
+  actor?: Actor;
+  onReviewSale?: (product: MasterProduct, approve: boolean, reason?: string) => void;
 }
 
 const ALL_MASTER_PRODUCTS: MasterProduct[] = [
@@ -84,8 +88,12 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
   onProductToggle,
   onProductStatusChange,
   onOpenEducationLoan,
+  actor,
+  onReviewSale,
 }) => {
   const [expandedProduct, setExpandedProduct] = useState<MasterProduct | null>(null);
+  const [rejecting, setRejecting] = useState<MasterProduct | null>(null);
+  const [rejectText, setRejectText] = useState('');
   const [showAddProducts, setShowAddProducts] = useState(false);
 
   const activeProducts = lead.productOpportunities?.filter(
@@ -216,6 +224,7 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
                          product.status === 'In Progress' ? '⚡ Active' :
                          product.status === 'Interested' ? '🆕 New' : product.status}
                       </div>
+                      {product.saleApproval && <SaleApprovalBadge approval={product.saleApproval} />}
                     </div>
                   </div>
                   <span className="text-slate-400">{expandedProduct === product.product ? '−' : '+'}</span>
@@ -224,6 +233,33 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
                 {/* Expanded Product Details */}
                 {expandedProduct === product.product && (
                   <div className="px-4 py-3 border-t border-slate-200 space-y-3 bg-slate-50">
+                    {product.saleApproval && (
+                      <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-800">Sale approval</span>
+                          <SaleApprovalBadge approval={product.saleApproval} />
+                        </div>
+                        <p className="text-slate-500">Submitted by {product.saleApproval.submittedBy}{product.saleApproval.reviewedBy ? ` · ${product.saleApproval.status} by ${product.saleApproval.reviewedBy}` : ''}{product.saleApproval.rejectionReason ? ` · Reason: ${product.saleApproval.rejectionReason}` : ''}</p>
+                        {product.saleApproval.status === 'Pending' && actor && onReviewSale && (
+                          canReview(actor, product.saleApproval.submittedBy) ? (
+                            rejecting === product.product ? (
+                              <div className="flex gap-2">
+                                <input value={rejectText} onChange={e => setRejectText(e.target.value)} placeholder="Reason for rejecting" className="flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs" />
+                                <button type="button" disabled={!rejectText.trim()} onClick={() => { onReviewSale(product.product, false, rejectText.trim()); setRejecting(null); setRejectText(''); }} className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white disabled:bg-slate-300">Confirm reject</button>
+                                <button type="button" onClick={() => setRejecting(null)} className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600">Cancel</button>
+                              </div>
+                            ) : (
+                              <div className="flex gap-2">
+                                <button type="button" onClick={() => onReviewSale(product.product, true)} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700">Approve sale</button>
+                                <button type="button" onClick={() => setRejecting(product.product)} className="rounded-lg border border-rose-200 px-3 py-1.5 font-semibold text-rose-700 hover:bg-rose-50">Reject</button>
+                              </div>
+                            )
+                          ) : (
+                            <p className="text-[11px] text-slate-400">{actor.role === 'manager' ? 'You submitted this, so another Manager or the Head must approve it.' : 'A Manager or the Head will review this sale.'}</p>
+                          )
+                        )}
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="text-[11px] text-slate-500 font-medium block mb-1">Status</label>
@@ -292,4 +328,9 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
       </div>
     </div>
   );
+};
+
+const SaleApprovalBadge: React.FC<{ approval: NonNullable<ProductOpportunity['saleApproval']> }> = ({ approval }) => {
+  const tone = approval.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : approval.status === 'Rejected' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+  return <span className={`ml-1.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${tone}`}>{approval.status === 'Pending' ? 'Pending approval' : approval.status}</span>;
 };

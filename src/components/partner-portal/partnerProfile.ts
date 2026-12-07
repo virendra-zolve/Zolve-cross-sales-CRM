@@ -28,6 +28,7 @@ export interface ProfileValues {
   reg: ProfileAddress;
   opSame: boolean;
   op: ProfileAddress;
+  products: string[];
   potential: Array<{ country: string; n: string }>;
   docs: Record<string, string>;
 }
@@ -93,6 +94,7 @@ export function initialProfileValues(account: PartnerAccount): ProfileValues {
     reg: blankAddress('India'),
     opSame: true,
     op: blankAddress(),
+    products: [],
     potential: [],
     docs: {},
   };
@@ -140,6 +142,7 @@ export function validateProfileStep(values: ProfileValues, step: number): Profil
       if (!/^\d+$/.test(values.op.pincode)) errors['op.pincode'] = 'Digits only';
     }
   }
+  if (step === 1 && values.products.length === 0) errors.products = 'Select at least one product';
   if (step === 2 && !values.docs.PAN) errors['doc.PAN'] = 'PAN card is required';
   return errors;
 }
@@ -226,7 +229,7 @@ export function buildPartnerFromProfile(values: ProfileValues, account: PartnerA
       ifscCode: values.ifscCode.toUpperCase(), accountType: values.accountType,
     },
     countryPotential: values.potential.filter((row) => row.country).map((row) => ({ country: row.country, studentsPerYear: Number(row.n) || 0 })),
-    eligibleProducts: [], commissions: [], documents,
+    eligibleProducts: [], requestedProducts: values.products, commissions: [], documents,
     totalLeadsGenerated: 0, leadsConverted: 0, activeLeads: 0,
     approvalHistory: [...(base?.approvalHistory || []), { timestamp: now, action: 'submitted', actor: values.ownerName || account.name, actorRole: 'Partner' }],
     activityHistory: [...(base?.activityHistory || []), { id: `activity-${id}-${now}`, type: 'submitted', title: 'Profile submitted by partner', description: 'Submitted through the partner portal for verification.', actor: values.ownerName || account.name, timestamp: now }],
