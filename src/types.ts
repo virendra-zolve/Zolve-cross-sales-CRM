@@ -421,7 +421,7 @@ export interface PartnerProductRestrictions {
 
 
 export interface PartnerDocument {
-  type: 'PAN' | 'CIN' | 'GST' | 'Agreement';
+  type: 'PAN' | 'CIN' | 'GST' | 'Agreement' | 'Other';
   fileName: string;
   fileUrl: string;
   uploadedAt: string;
@@ -436,7 +436,7 @@ export interface PartnerApprovalAction {
   timestamp: string;
   action: 'submitted' | 'approved' | 'rejected' | 'commission_updated';
   actor: string;
-  actorRole: 'BDE' | 'Manager' | 'Head';
+  actorRole: 'BDE' | 'Manager' | 'Head' | 'Partner';
   reason?: string;
   commissionsChanged?: Array<{ product: MasterProduct; oldValue: number; newValue: number }>;
 }
@@ -582,6 +582,15 @@ export interface Partner {
   officeType?: 'Head Office' | 'Branch';
   parentPartnerId?: string;
 
+  // Self-service profile details (captured from the partner portal)
+  website?: string;
+  heardAbout?: string;
+  referralCode?: string;
+  partnerCountry?: string;
+  partnerUserType?: string;
+  partnerScale?: 'Single Branch' | 'Multi Branch' | 'Franchise';
+  bankDetails?: { accountOwnerName?: string; bankName?: string; accountNumber?: string; ifscCode?: string; accountType?: string };
+  contacts?: Array<{ name: string; designation: string; email: string; phone: string }>;
   // Country-wise business potential (students per year by destination country)
   countryPotential?: { country: string; studentsPerYear: number }[];
   

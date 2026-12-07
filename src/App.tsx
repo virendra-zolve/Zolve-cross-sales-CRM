@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { INITIAL_LEADS } from './data/initialLeads';
 import { StudentLead, LeadStatus, KPIStatus, CallLogItem, ActivityItem, AssignmentHistory, Partner, TeamMember, CrossSellProduct, PartnerEditRequest } from './types';
 import { PartnerMaster } from './types/partner';
@@ -10,6 +10,23 @@ import { HeadDashboard } from './components/HeadDashboard';
 import { BdeDashboard } from './components/BdeDashboard';
 import { BdeWorkspace, BdeSection } from './components/BdeWorkspace';
 import { PartnerPortal } from './components/PartnerPortal';
+import { PartnerPublicPortal } from './components/partner-portal/PartnerPublicPortal';
+import { CHECKER_ONE, PartnerAccount, ProfileValues, buildDraftFromSignup, buildPartnerFromProfile, findBdeByCode, generatePartnerCode, normalizePhone } from './components/partner-portal/partnerProfile';
+
+// The external partner portal is mocked: clicking "Partner Portal" shows the landing page, and logging in opens the partner dashboard.
+// Partner accounts, the session and self-registered partners are kept in localStorage so a refresh doesn't reset the demo.
+const PARTNER_STORE_KEY = 'zolve_partner_portal_v1';
+interface PartnerStore { accounts: PartnerAccount[]; sessionPhone: string | null; partners: Partner[] }
+const readPartnerStore = (): PartnerStore => {
+  try {
+    const raw = typeof window !== 'undefined' ? window.localStorage.getItem(PARTNER_STORE_KEY) : null;
+    if (raw) {
+      const stored = { accounts: [], sessionPhone: null, partners: [], ...JSON.parse(raw) } as PartnerStore;
+      return { ...stored, accounts: stored.accounts.filter((account) => !!account.phone) };
+    }
+  } catch { /* ignore corrupt storage */ }
+  return { accounts: [], sessionPhone: null, partners: [] };
+};
 import { ManagerDashboard } from './components/ManagerDashboard';
 import { AcquisitionCenter } from './components/AcquisitionCenter';
 import { PartnerManagementCenter, PartnerCenterSection } from './components/PartnerManagementCenter';
@@ -1095,7 +1112,14 @@ const toPartnerMasterForEdit = (partner: Partner): PartnerMaster => ({
 
 export default function App() {
   const [leads, setLeads] = useState<StudentLead[]>(withPartnerAttribution(INITIAL_LEADS));
-  const [partners, setPartners] = useState<Partner[]>(MOCK_PARTNERS);
+  const [partnerStore] = useState<PartnerStore>(readPartnerStore);
+  const [partners, setPartners] = useState<Partner[]>(() => {
+    const storedIds = new Set(partnerStore.partners.map((partner) => partner.id));
+    return [...partnerStore.partners, ...MOCK_PARTNERS.filter((partner) => !storedIds.has(partner.id))];
+  });
+  const [onPartnerPortalRoute, setOnPartnerPortalRoute] = useState<boolean>(false);
+  const [partnerAccounts, setPartnerAccounts] = useState<PartnerAccount[]>(partnerStore.accounts);
+  const [partnerSessionPhone, setPartnerSessionPhone] = useState<string | null>(partnerStore.sessionPhone);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([...DUMMY_ACTIVE_TEAM, ...DUMMY_PENDING_TEAM_MEMBERS]);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<'dashboard' | 'monetization' | 'head' | 'bde' | 'partner_portal' | 'qualification' | 'manager' | 'leads_list' | 'detail' | 'education_loan' | 'education_loan_journey' | 'team_management' | 'partner_management' | 'partner_form' | 'team_member_detail' | 'partner_detail'>('monetization' as any);
@@ -1146,6 +1170,52 @@ export default function App() {
     () => partners.filter((partner) => partner.managerId === 'mgr_virendra' || partner.managerName === 'Manager Virendra' || partner.locationName === 'Delhi NCR'),
     [partners],
   );
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PARTNER_STORE_KEY, JSON.stringify({
+        accounts: partnerAccounts,
+        sessionPhone: partnerSessionPhone,
+        partners: partners.filter((partner) => partner.sourceCode === 'PARTNER_SELF_SIGNUP'),
+      } satisfies PartnerStore));
+    } catch { /* storage unavailable */ }
+  }, [partnerAccounts, partnerSessionPhone, partners]);
+
+  const goToPartnerSite = (toPartnerSite: boolean) => {
+    setOnPartnerPortalRoute(toPartnerSite);
+    window.scrollTo({ top: 0 });
+  };
+  const partnerAccount = partnerAccounts.find((account) => account.phone === partnerSessionPhone) || null;
+  // Signing up saves the partner as a draft under the BDE (maker) whose code was used as the referral code, otherwise under Checker 1 (the Manager).
+  const handlePartnerSignup = (account: PartnerAccount) => {
+    const bde = findBdeByCode(account.referral);
+    const teammate = bde ? partners.find((partner) => partner.bdeUserId === bde.id && partner.managerId) : undefined;
+    const owner = bde
+      ? { id: bde.id, name: bde.name, managerId: teammate?.managerId ?? CHECKER_ONE.id, managerName: teammate?.managerName ?? CHECKER_ONE.name, role: 'maker' as const }
+      : { ...CHECKER_ONE, managerId: CHECKER_ONE.id, managerName: CHECKER_ONE.name, role: 'checker1' as const };
+    const id = `self_${Date.now()}`;
+    const draft = buildDraftFromSignup(account, id, owner);
+    setPartners((previous) => [draft, ...previous.filter((partner) => partner.id !== partnerAccounts.find((item) => item.phone === account.phone)?.partnerId)]);
+    setPartnerAccounts((previous) => [...previous.filter((item) => item.phone !== account.phone), { ...account, partnerId: id }]);
+  };
+  const handlePartnerLogin = (phone: string): string | undefined => {
+    const key = normalizePhone(phone);
+    if (!partnerAccounts.some((account) => account.phone === key)) {
+      const existing = partners.find((partner) => normalizePhone(partner.ownerPhone) === key && partner.status !== 'Draft');
+      if (!existing) return 'No account found for this number. Please sign up first.';
+      setPartnerAccounts((previous) => [...previous, { phone: key, email: existing.ownerEmail, name: existing.ownerName, partnerId: existing.id }]);
+    }
+    setPartnerSessionPhone(key);
+    return undefined;
+  };
+  const handlePartnerProfileSubmit = (values: ProfileValues) => {
+    if (!partnerAccount) return;
+    const base = partners.find((partner) => partner.id === partnerAccount.partnerId);
+    const id = base?.id || `self_${Date.now()}`;
+    const submitted = buildPartnerFromProfile(values, partnerAccount, id, new Date().toISOString(), base);
+    setPartners((previous) => [submitted, ...previous.filter((partner) => partner.id !== id)]);
+    setPartnerAccounts((previous) => previous.map((account) => (account.phone === partnerAccount.phone ? { ...account, partnerId: id } : account)));
+  };
+
   // A draft belongs to its BDE's team, so managers see their team's drafts.
   const draftTeamOf = (bdeUserId: string) => {
     const teammate = partners.find((p) => p.bdeUserId === bdeUserId && p.managerId);
@@ -1640,6 +1710,23 @@ export default function App() {
     }
   };
 
+  if (onPartnerPortalRoute) {
+    return (
+      <PartnerPublicPortal
+        partners={partners}
+        leads={leads}
+        account={partnerAccount}
+        onSignup={handlePartnerSignup}
+        onLogin={handlePartnerLogin}
+        onLogout={() => setPartnerSessionPhone(null)}
+        onSubmitProfile={handlePartnerProfileSubmit}
+        onUploadLeads={(uploadedLeads) => setLeads((previous) => [...uploadedLeads, ...previous])}
+        onSelectLead={() => undefined}
+        onExitToInternal={() => goToPartnerSite(false)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans antialiased">
       {currentView !== 'partner_portal' && (
@@ -1689,7 +1776,7 @@ export default function App() {
           ))}
         </div>
         <div className="hidden h-6 w-px bg-slate-200 sm:block" />
-        <button type="button" onClick={() => setCurrentView('partner_portal')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${currentView === 'partner_portal' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Partner Portal</button>
+        <button type="button" onClick={() => goToPartnerSite(true)} className="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">Partner Portal</button>
       </div>
         </>
       )}
@@ -1904,6 +1991,7 @@ export default function App() {
                         headApprovedAt: now,
                         headApprovedBy: 'Head',
                         status: 'Active',
+                        partnerCode: p.partnerCode || generatePartnerCode(prev),
                         activityHistory: [
                           ...(p.activityHistory || []),
                           { id: `activity-${partnerId}-${now}`, type: 'approved', title: 'Partner approved', description: 'Partner onboarding approved by Head.', actor: 'Head User', timestamp: now },
@@ -1935,7 +2023,7 @@ export default function App() {
               setEditingPartner(null);
               setCurrentView('partner_form' as any);
             }}
-            currentUserId={currentRole === 'head' ? 'HEAD' : 'U1001'}
+            currentUserId={currentRole === 'head' ? 'HEAD' : currentRole === 'manager' ? CHECKER_ONE.id : 'U1001'}
           />
         ) : currentView === 'team_member_detail' ? (
           /* Team Member Detail View */
@@ -2183,7 +2271,7 @@ export default function App() {
                 setPartners(prev =>
                   prev.map(p =>
                     p.id === partnerId
-                      ? { ...p, headApprovedAt: new Date().toISOString(), headApprovedBy: 'Head', status: 'Active' }
+                      ? { ...p, headApprovedAt: new Date().toISOString(), headApprovedBy: 'Head', status: 'Active', partnerCode: p.partnerCode || generatePartnerCode(prev) }
                       : p
                   )
                 );
