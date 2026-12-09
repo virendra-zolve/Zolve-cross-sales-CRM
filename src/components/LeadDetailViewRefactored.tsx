@@ -231,30 +231,21 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
       return { ...prev, productOpportunities: updatedOpps };
     });
   };
-  // A checker's decision is saved straight away; it does not wait for the RM's Save.
-  const handleReviewSale = (product: MasterProduct, approve: boolean, reason?: string) => {
+  // Resubmitting a sale that a checker sent back is saved straight away, like the checker's decision.
+  const handleResubmitSale = (product: MasterProduct) => {
     const now = new Date().toISOString();
-    const base = (lead.productOpportunities.find(opp => opp.product === product)?.saleApproval ? lead : draftLead);
-    const opportunity = base.productOpportunities.find(opp => opp.product === product);
-    if (!opportunity?.saleApproval) return;
-    const reviewed: ProductOpportunity = {
-      ...opportunity,
-      saleApproval: { ...opportunity.saleApproval, status: approve ? 'Approved' : 'Rejected', reviewedBy: actor.name, reviewedAt: now, rejectionReason: approve ? undefined : reason },
-    };
+    const opportunity = draftLead.productOpportunities.find(opp => opp.product === product);
+    if (opportunity?.saleApproval?.status !== 'Sent Back') return;
+    const resubmitted: ProductOpportunity = { ...opportunity, saleApproval: { status: 'Pending', submittedBy: actor.name, submittedAt: now } };
     const updatedLead: StudentLead = {
-      ...base,
-      productOpportunities: base.productOpportunities.map(opp => (opp.product === product ? reviewed : opp)),
+      ...draftLead,
+      productOpportunities: draftLead.productOpportunities.map(opp => (opp.product === product ? resubmitted : opp)),
       lastActionAt: now,
       lastActionBy: actor.name,
-      activities: [{
-        id: `act_${Date.now()}`, timestamp: now, actor: actor.name, type: 'system',
-        title: approve ? `${product} sale approved` : `${product} sale rejected`,
-        description: `${product} marked sold by ${opportunity.saleApproval.submittedBy}; ${approve ? 'approved' : 'rejected'} by ${actor.name}.${reason ? ` Reason: ${reason}` : ''}`,
-      }, ...base.activities],
+      activities: [{ id: `act_${Date.now()}`, timestamp: now, actor: actor.name, type: 'system', title: `${product} sale resubmitted`, description: `${product} sale resubmitted for approval by ${actor.name}.` }, ...draftLead.activities],
     };
     setDraftLead(updatedLead);
     onUpdateLead(updatedLead);
-    if (approve) onSaleApproved?.(updatedLead, reviewed, actor.name);
   };
   const activeProducts = draftLead.productOpportunities
     .filter((product) => draftLead.masterProducts?.[product.product])
@@ -624,7 +615,7 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
               onProductStatusChange={handleProductStatusChange}
               onOpenEducationLoan={() => onOpenEducationLoan?.(draftLead)}
               actor={actor}
-              onReviewSale={handleReviewSale}
+              onResubmitSale={handleResubmitSale}
             />
           )}
 

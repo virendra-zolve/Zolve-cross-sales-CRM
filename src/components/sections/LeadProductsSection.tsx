@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
 import { LenderName, MasterProduct, ProductOpportunity, ProductOpportunityStatus } from '../../types';
-import { Actor, canReview } from '../../utils/disbursement';
+import { Actor } from '../../utils/disbursement';
 
 interface LeadProductsSectionProps {
   lead: any;
@@ -10,7 +10,8 @@ interface LeadProductsSectionProps {
   onOpenEducationLoan?: () => void;
   /** Current user, used for the maker-checker review of sold products. */
   actor?: Actor;
-  onReviewSale?: (product: MasterProduct, approve: boolean, reason?: string) => void;
+  /** RM resubmits a sale a checker sent back for review. */
+  onResubmitSale?: (product: MasterProduct) => void;
 }
 
 const ALL_MASTER_PRODUCTS: MasterProduct[] = [
@@ -65,6 +66,7 @@ const DOT: Record<Kind, string> = { active: 'bg-[#2563EB]', sold: 'bg-[#059669]'
 const stateOf = (product: ProductOpportunity): string => {
   if (product.saleApproval?.status === 'Pending') return 'Awaiting approval';
   if (product.saleApproval?.status === 'Rejected') return 'Sale rejected';
+  if (product.saleApproval?.status === 'Sent Back') return 'Sent back for review';
   switch (product.status) {
     case 'Interested': return 'Eligibility';
     case 'In Progress': return 'Documents';
@@ -81,6 +83,7 @@ const LENDER_STATE: Record<string, { kind: Kind; label: string }> = {
   Sanctioned: { kind: 'active', label: 'Approved' },
   'PF Paid': { kind: 'active', label: 'PF paid' },
   Disbursed: { kind: 'sold', label: 'Completed' },
+  Rejected: { kind: 'lost', label: 'Rejected' },
   Closed: { kind: 'lost', label: 'Closed' },
 };
 
@@ -97,11 +100,9 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
   onProductStatusChange,
   onOpenEducationLoan,
   actor,
-  onReviewSale,
+  onResubmitSale,
 }) => {
   const [expandedProduct, setExpandedProduct] = useState<MasterProduct | null>(null);
-  const [rejecting, setRejecting] = useState<MasterProduct | null>(null);
-  const [rejectText, setRejectText] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [showPicks, setShowPicks] = useState(false);
   const [entering, setEntering] = useState<MasterProduct | null>(null);
@@ -205,23 +206,12 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
                       <SaleApprovalBadge approval={product.saleApproval} />
                     </div>
                     <p className="text-slate-500">Submitted by {product.saleApproval.submittedBy}{product.saleApproval.reviewedBy ? ` · ${product.saleApproval.status} by ${product.saleApproval.reviewedBy}` : ''}{product.saleApproval.rejectionReason ? ` · Reason: ${product.saleApproval.rejectionReason}` : ''}</p>
-                    {product.saleApproval.status === 'Pending' && actor && onReviewSale && (
-                      canReview(actor, product.saleApproval.submittedBy) ? (
-                        rejecting === product.product ? (
-                          <div className="flex gap-2">
-                            <input value={rejectText} onChange={e => setRejectText(e.target.value)} placeholder="Reason for rejecting" className="flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs" />
-                            <button type="button" disabled={!rejectText.trim()} onClick={() => { onReviewSale(product.product, false, rejectText.trim()); setRejecting(null); setRejectText(''); }} className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white disabled:bg-slate-300">Confirm reject</button>
-                            <button type="button" onClick={() => setRejecting(null)} className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600">Cancel</button>
-                          </div>
-                        ) : (
-                          <div className="flex gap-2">
-                            <button type="button" onClick={() => onReviewSale(product.product, true)} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700">Approve sale</button>
-                            <button type="button" onClick={() => setRejecting(product.product)} className="rounded-lg border border-rose-200 px-3 py-1.5 font-semibold text-rose-700 hover:bg-rose-50">Reject</button>
-                          </div>
-                        )
-                      ) : (
-                        <p className="text-[11px] text-slate-400">{actor.role === 'manager' ? 'You submitted this, so another Manager or the Head must approve it.' : 'A Manager or the Head will review this sale.'}</p>
-                      )
+                    {product.saleApproval.status === 'Pending' && <p className="text-[11px] text-slate-400">Waiting for a Manager or the Head in Payment Approvals.</p>}
+                    {product.saleApproval.status === 'Sent Back' && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-violet-50 px-3 py-2 text-violet-800">
+                        <span>Sent back for review{product.saleApproval.reviewNote ? `: ${product.saleApproval.reviewNote}` : ''}</span>
+                        {onResubmitSale && <button type="button" onClick={() => onResubmitSale(product.product)} className="rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-slate-800">Resubmit for approval</button>}
+                      </div>
                     )}
                   </div>
                 )}
@@ -313,6 +303,6 @@ export const LeadProductsSection: React.FC<LeadProductsSectionProps> = ({
 };
 
 const SaleApprovalBadge: React.FC<{ approval: NonNullable<ProductOpportunity['saleApproval']> }> = ({ approval }) => {
-  const tone = approval.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : approval.status === 'Rejected' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+  const tone = approval.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : approval.status === 'Rejected' ? 'bg-rose-50 text-rose-700 border-rose-200' : approval.status === 'Sent Back' ? 'bg-violet-50 text-violet-700 border-violet-200' : 'bg-amber-50 text-amber-700 border-amber-200';
   return <span className={`ml-1.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${tone}`}>{approval.status === 'Pending' ? 'Pending approval' : approval.status}</span>;
 };

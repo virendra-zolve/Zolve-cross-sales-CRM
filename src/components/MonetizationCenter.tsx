@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  BadgeCheck,
   BriefcaseBusiness,
   CreditCard,
   Inbox,
@@ -24,8 +25,11 @@ import {
   getOwnedLeads,
 } from '../utils/monetizationHelpers';
 import { isMonetizationEligible } from '../utils/acquireHelpers';
+import { PaymentApprovals } from './PaymentApprovals';
+import { ApprovalDecision, ApprovalRequest, collectApprovals } from '../utils/approvals';
+import type { Actor } from '../utils/disbursement';
 
-export type MonetizationSection = 'dashboard' | 'lead-pool' | 'my-leads' | 'zchat' | 'team-management' | 'partner-management' | MasterProduct;
+export type MonetizationSection = 'dashboard' | 'lead-pool' | 'my-leads' | 'zchat' | 'team-management' | 'partner-management' | 'payment-approvals' | MasterProduct;
 
 interface MonetizationCenterProps {
   leads: StudentLead[];
@@ -45,6 +49,9 @@ interface MonetizationCenterProps {
   partners?: import('../types').Partner[];
   teamMembers?: import('../types').TeamMember[];
   roleLevel?: 'rm' | 'manager' | 'head';
+  /** Checker (Manager / Head) for Payment Approvals. */
+  actor?: Actor;
+  onApprovalDecision?: (request: ApprovalRequest, decision: ApprovalDecision, note?: string) => void;
 }
 
 const primaryItems: Array<{ id: MonetizationSection; label: string; icon: React.ElementType }> = [
@@ -64,6 +71,7 @@ const pageTitles: Record<string, string> = {
   'lead-pool': 'Lead Pool',
   'my-leads': 'My Leads',
   zchat: 'ZChat',
+  'payment-approvals': 'Payment Approvals',
   'Education Loan': 'Education Loan',
   'Credit Card': 'Credit Card',
 };
@@ -86,12 +94,15 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
   partners = [],
   teamMembers = [],
   roleLevel = 'rm',
+  actor,
+  onApprovalDecision,
 }) => {
   const [internalSection, setInternalSection] = useState<MonetizationSection>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestedSection = controlledSection ?? internalSection;
-  const activeSection: MonetizationSection = roleLevel !== 'rm' && requestedSection === 'zchat' ? 'dashboard' : requestedSection;
+  const activeSection: MonetizationSection = (roleLevel !== 'rm' && requestedSection === 'zchat') || (roleLevel === 'rm' && requestedSection === 'payment-approvals') ? 'dashboard' : requestedSection;
+  const pendingApprovals = useMemo(() => collectApprovals(leads).filter((r) => r.status === 'Pending').length, [leads]);
   const workspaceItems = primaryItems
     .filter(({ id }) => roleLevel === 'rm' ? id !== 'my-leads' : id !== 'zchat')
     .map((item) => item.id === 'zchat' && roleLevel === 'rm' ? { ...item, label: 'My Leads' } : item);
@@ -163,6 +174,7 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
               ))}
               {roleLevel !== 'rm' && (
                 <>
+                  <NavButton active={activeSection === 'payment-approvals'} icon={BadgeCheck} label="Payment Approvals" badge={pendingApprovals || undefined} onClick={() => selectSection('payment-approvals')} />
                   <NavButton active={false} icon={Users} label="Team Management" onClick={() => onOpenTeamManagement?.()} />
                 </>
               )}
@@ -223,6 +235,9 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
               />
             )
           )}
+          {activeSection === 'payment-approvals' && actor && onApprovalDecision && (
+            <PaymentApprovals leads={leads} actor={actor} onDecision={onApprovalDecision} onOpenLead={onSelectLead} />
+          )}
           {activeSection === 'zchat' && (
             <ZChatLayout
               leads={leads}
@@ -266,8 +281,8 @@ export const MonetizationCenter: React.FC<MonetizationCenterProps> = ({
   );
 };
 
-const NavButton: React.FC<{ active: boolean; icon: React.ElementType; label: string; onClick: () => void; disabled?: boolean }> = ({ active, icon: Icon, label, onClick, disabled = false }) => (
+const NavButton: React.FC<{ active: boolean; icon: React.ElementType; label: string; onClick: () => void; disabled?: boolean; badge?: number }> = ({ active, icon: Icon, label, onClick, disabled = false, badge }) => (
   <button type="button" disabled={disabled} onClick={onClick} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${disabled ? 'cursor-not-allowed text-slate-400 opacity-70' : active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
-    <Icon className="h-4 w-4 shrink-0" />{label}
+    <Icon className="h-4 w-4 shrink-0" />{label}{badge ? <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold ${active ? 'bg-white text-slate-900' : 'bg-amber-100 text-amber-800'}`}>{badge}</span> : null}
   </button>
 );

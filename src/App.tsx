@@ -37,13 +37,14 @@ import { PartnerManagementPage } from './components/PartnerManagementPage';
 import { TeamMemberDetailView } from './components/TeamMemberDetailView';
 import { PartnerDetailView } from './components/PartnerDetailView';
 import { LeadDetailViewRefactored } from './components/LeadDetailViewRefactored';
-import { EducationLoanDetailView } from './components/EducationLoanDetailView';
+import { EducationLoanDetailView, defaultLoanProfile } from './components/EducationLoanDetailView';
 import { FinanceWorkspace } from './components/FinanceWorkspace';
 import { CommissionRecord, Invoice, InvoiceStatus } from './types/earnings';
 import { SEED_COMMISSION_RECORDS, SEED_INVOICES } from './data/earningsSeed';
 import { commissionFor, raiseInvoice as buildInvoice, setInvoiceStatus } from './utils/earnings';
 import { parseAmount, currencyOf, formatMoney } from './utils/money';
 import type { Actor } from './utils/disbursement';
+import { ApprovalDecision, ApprovalRequest, applyDecision } from './utils/approvals';
 import EducationLoanJourneyPage from './components/EducationLoanJourneyPage';
 import { BulkUploadModal } from './components/BulkUploadModal';
 import { NewLeadModal } from './components/NewLeadModal';
@@ -1077,6 +1078,39 @@ function withPartnerAttribution(leads: StudentLead[]): StudentLead[] {
   });
 }
 
+/** Demo requests so Payment Approvals has something to show: three product sales and one disbursement tranche. */
+function withDemoApprovals(leads: StudentLead[]): StudentLead[] {
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3600 * 1000).toISOString();
+  const pendingSale = (by: string, h: number) => ({ status: 'Pending' as const, submittedBy: by, submittedAt: hoursAgo(h) });
+  return leads.map((lead) => {
+    if (lead.id === 'L000103') {
+      return { ...lead, productOpportunities: lead.productOpportunities.map((p) => p.product === 'Bank Account' ? { ...p, saleApproval: pendingSale('Virendra (You)', 5) } : p) };
+    }
+    if (lead.id === 'L000104') {
+      return { ...lead, productOpportunities: lead.productOpportunities.map((p) => p.product === 'eSIM' ? { ...p, status: 'Completed / Sold' as const, amount: '$45', completedSoldAt: hoursAgo(3), saleApproval: pendingSale('Virendra (You)', 3) } : p) };
+    }
+    if (lead.id === 'L000198') {
+      return { ...lead, productOpportunities: lead.productOpportunities.map((p) => p.product === 'Bank Account' ? { ...p, status: 'Completed / Sold' as const, completedSoldAt: hoursAgo(20), saleApproval: pendingSale('Vikas', 20) } : p) };
+    }
+    if (lead.id === 'L000199' && !lead.loanProfile) {
+      const profile = defaultLoanProfile(lead);
+      const number = profile.tranches.reduce((max, t) => Math.max(max, t.trancheNumber), 0) + 1;
+      return {
+        ...lead,
+        loanProfile: {
+          ...profile,
+          tranches: [...profile.tranches, {
+            id: 'tr-demo-pending', trancheNumber: number, description: `Disbursed tranche ${number}, $10,000`, amount: '$10,000',
+            targetDate: new Date().toLocaleDateString('en-GB'), status: 'Pending Approval', beneficiary: 'Credila', lender: 'Credila',
+            submittedBy: 'Vikas', submittedAt: hoursAgo(1),
+          }],
+        },
+      };
+    }
+    return lead;
+  });
+}
+
 const toPartnerMasterForEdit = (partner: Partner): PartnerMaster => ({
   id: partner.id,
   partnerCode: partner.partnerCode,
@@ -1123,7 +1157,7 @@ const toPartnerMasterForEdit = (partner: Partner): PartnerMaster => ({
 });
 
 export default function App() {
-  const [leads, setLeads] = useState<StudentLead[]>(withPartnerAttribution(INITIAL_LEADS));
+  const [leads, setLeads] = useState<StudentLead[]>(() => withDemoApprovals(withPartnerAttribution(INITIAL_LEADS)));
   const [partnerStore] = useState<PartnerStore>(readPartnerStore);
   const [partners, setPartners] = useState<Partner[]>(() => {
     const storedIds = new Set(partnerStore.partners.map((partner) => partner.id));
@@ -1482,6 +1516,16 @@ export default function App() {
 
   const handleSaleApproved = (lead: StudentLead, opportunity: { id: string; product: string; amount?: string }, approvedBy: string) =>
     recordCommission(lead, opportunity.product, 'Product sold', parseAmount(opportunity.amount), approvedBy, `${lead.id}_${opportunity.id}`, currencyOf(opportunity.amount));
+
+  /** A checker's decision from Payment Approvals (already OTP-verified). Approvals create the partner commission. */
+  const handleApprovalDecision = (request: ApprovalRequest, decision: ApprovalDecision, note?: string) => {
+    const lead = leads.find((item) => item.id === request.leadId);
+    if (!lead) return;
+    const result = applyDecision(lead, request, decision, actor, note);
+    handleUpdateLead(result.lead);
+    if (result.approvedTranche) handleDisbursementApproved(result.lead, result.approvedTranche, actor.name);
+    if (result.approvedOpportunity) handleSaleApproved(result.lead, result.approvedOpportunity, actor.name);
+  };
 
   const handleRaiseInvoice = (partner: Partner, month: string, raisedBy: string): string | undefined => {
     const result = buildInvoice(commissionRecords, invoices, partner, month, raisedBy);
@@ -1879,6 +1923,8 @@ export default function App() {
             onUpdateLead={handleUpdateLead}
             onOpenEducationLoan={handleOpenEducationLoan}
             roleLevel={currentRole === 'agent' ? 'rm' : currentRole === 'manager' ? 'manager' : 'head'}
+            actor={actor}
+            onApprovalDecision={handleApprovalDecision}
             onOpenNewLead={() => setIsChoiceModalOpen(true)}
             onOpenBulkUpload={() => setIsBulkUploadOpen(true)}
             onViewAllLeads={handleNavigateToAllLeads}

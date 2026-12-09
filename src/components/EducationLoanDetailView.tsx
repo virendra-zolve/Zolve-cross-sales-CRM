@@ -33,6 +33,8 @@ import {
   ActivityItem,
 } from '../types';
 import { LenderStatusCards } from './LenderStatusCards';
+import { ApplicationDetails, ApplicationDocuments, CoApplicants, defaultApplication, documentGroups } from './LoanApplicationForm';
+import { LoanApplicationData } from '../types';
 import { DisbursementSummary, LenderTranches } from './DisbursementPanel';
 import { Actor, changeLenderStatus, reopenLender, validateTranche, nextTrancheNumber, ordinal } from '../utils/disbursement';
 import { currencyOf, formatMoney } from '../utils/money';
@@ -105,6 +107,58 @@ const LOAN_STAGES: LoanStage[] = [
   'Fully Disbursed',
 ];
 
+/** The demo loan file used until a lead's loan profile has been saved. */
+export function defaultLoanProfile(lead: StudentLead): EducationLoanProfile {
+  const loanOpportunity = lead.productOpportunities.find(p => p.product === 'Education Loan');
+
+  return {
+    loanFileId: `LN-${lead.id}`,
+    lender: loanOpportunity?.partner || 'Avanse Financial Services',
+    lenderBranch: 'Mumbai Central Education Desk',
+    lenderRmName: 'Kunal Deshmukh',
+    lenderRmContact: '+91 98201 55432',
+    loanType: 'Unsecured (No Collateral)',
+    loanStage: lead.qualificationStatus === 'Qualified' ? 'Partially Disbursed' : 'Sanctioned',
+    requestedAmount: '$55,000',
+    sanctionedAmount: loanOpportunity?.amount || '$50,000',
+    disbursedAmount: '$25,000',
+    interestRate: '10.25% p.a.',
+    interestType: 'Floating',
+    tenureYears: 10,
+    moratoriumPeriod: 'Course Duration (24 mos) + 6 mos grace',
+    repaymentType: 'Simple Interest',
+    processingFee: '1.0% + GST',
+    marginMoney: '$5,000 (Self funded from savings)',
+
+    // Co-Applicant
+    coApplicantName: 'Rajesh Sharma',
+    coApplicantRelation: 'Father',
+    coApplicantIncomeAnnual: '₹18,50,000 / year',
+    coApplicantCreditScore: 785,
+    coApplicantOccupation: 'Salaried • Senior Manager at Tech Corp',
+
+    // University Costs
+    tuitionFee: '$42,000',
+    livingExpenses: '$13,000',
+    totalCostOfAttendance: '$55,000',
+
+    documents: DEFAULT_DOCUMENTS,
+    tranches: DEFAULT_TRANCHES,
+    lendersAppliedTo: ['Credila', 'Avanse', 'Auxilo', 'ICICI'] as unknown as LenderName[],
+    lenderStatusMap: { Credila: 'Disbursed', Avanse: 'Closed', Auxilo: 'Closed', ICICI: 'Closed' } as unknown as Partial<Record<LenderName, LenderStageStatus>>,
+    lenderClosedFrom: { Avanse: 'Sanctioned', Auxilo: 'Logged In', ICICI: 'Doc Pending' } as unknown as EducationLoanProfile['lenderClosedFrom'],
+    lenderTransitions: [],
+    lenderContacts: { Credila: { rmName: 'Kunal Deshmukh', phone: '+91 98201 55432' } } as unknown as EducationLoanProfile['lenderContacts'],
+    lenderNotes: [
+      'Sanction letter approved by Avanse credit committee at 10.25% floating ROI.',
+      'First tranche of $25,000 wire transferred directly to University fee portal.',
+      'Living expense tranche ($5,000) credited to student Zolve US checking account.',
+    ],
+    sanctionLetterIssuedDate: '15/08/2026',
+    expectedDisbursalDate: '20/08/2026',
+  };
+}
+
 export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = ({
   lead,
   onBack,
@@ -118,54 +172,10 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
 
   // Initialize loan profile state
   const initialProfile: EducationLoanProfile = useMemo(() => {
-    if (lead.loanProfile) return lead.loanProfile;
-
-    return {
-      loanFileId: `LN-${lead.id}`,
-      lender: loanOpportunity?.partner || 'Avanse Financial Services',
-      lenderBranch: 'Mumbai Central Education Desk',
-      lenderRmName: 'Kunal Deshmukh',
-      lenderRmContact: '+91 98201 55432',
-      loanType: 'Unsecured (No Collateral)',
-      loanStage: lead.qualificationStatus === 'Qualified' ? 'Partially Disbursed' : 'Sanctioned',
-      requestedAmount: '$55,000',
-      sanctionedAmount: loanOpportunity?.amount || '$50,000',
-      disbursedAmount: '$25,000',
-      interestRate: '10.25% p.a.',
-      interestType: 'Floating',
-      tenureYears: 10,
-      moratoriumPeriod: 'Course Duration (24 mos) + 6 mos grace',
-      repaymentType: 'Simple Interest',
-      processingFee: '1.0% + GST',
-      marginMoney: '$5,000 (Self funded from savings)',
-
-      // Co-Applicant
-      coApplicantName: 'Rajesh Sharma',
-      coApplicantRelation: 'Father',
-      coApplicantIncomeAnnual: '₹18,50,000 / year',
-      coApplicantCreditScore: 785,
-      coApplicantOccupation: 'Salaried • Senior Manager at Tech Corp',
-
-      // University Costs
-      tuitionFee: '$42,000',
-      livingExpenses: '$13,000',
-      totalCostOfAttendance: '$55,000',
-
-      documents: DEFAULT_DOCUMENTS,
-      tranches: DEFAULT_TRANCHES,
-      lendersAppliedTo: ['Credila', 'InCred', 'SBI'] as LenderName[],
-      lenderStatusMap: { Credila: 'Disbursed', InCred: 'Closed', SBI: 'Closed' } as Partial<Record<LenderName, LenderStageStatus>>,
-      lenderClosedFrom: { InCred: 'Sanctioned', SBI: 'Logged In' } as EducationLoanProfile['lenderClosedFrom'],
-      lenderTransitions: [],
-      lenderContacts: { Credila: { rmName: 'Kunal Deshmukh', phone: '+91 98201 55432' } } as EducationLoanProfile['lenderContacts'],
-      lenderNotes: [
-        'Sanction letter approved by Avanse credit committee at 10.25% floating ROI.',
-        'First tranche of $25,000 wire transferred directly to University fee portal.',
-        'Living expense tranche ($5,000) credited to student Zolve US checking account.',
-      ],
-      sanctionLetterIssuedDate: '15/08/2026',
-      expectedDisbursalDate: '20/08/2026',
-    };
+    const withApplication = (profile: EducationLoanProfile): EducationLoanProfile =>
+      profile.application ? profile : { ...profile, application: defaultApplication(lead, profile) };
+    if (lead.loanProfile) return withApplication(lead.loanProfile);
+    return withApplication(defaultLoanProfile(lead));
   }, [lead, loanOpportunity]);
 
   // Draft state for staging edits before explicit save
@@ -268,6 +278,12 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
     setDraftProfile(prev => changeLenderStatus(prev, lender, status, actor.name));
   const handleLenderReopen = (lender: LenderName) =>
     setDraftProfile(prev => reopenLender(prev, lender, actor.name));
+  const handleApplicationChange = (patch: Partial<LoanApplicationData>) =>
+    setDraftProfile(prev => ({ ...prev, application: { ...(prev.application as LoanApplicationData), ...patch } }));
+  const application = draftProfile.application as LoanApplicationData;
+  const docKeys = documentGroups(application).flatMap(g => g.sections.flatMap(sec => sec.documents.map(doc => g.prefix + doc.key)));
+  const docsVerified = docKeys.filter(key => application.uploaded_documents[key] === 'Verified').length;
+
   const handleLenderContact = (lender: LenderName, contact: { rmName?: string; phone?: string }) =>
     setDraftProfile(prev => ({ ...prev, lenderContacts: { ...(prev.lenderContacts || {}), [lender]: contact } }));
   const handlePfAmount = (lender: LenderName, amount: string) =>
@@ -319,27 +335,17 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
     return undefined;
   };
 
-  const handleReviewTranche = (trancheId: string, approve: boolean, reason?: string) => {
+  // The RM resubmits a tranche a checker sent back; approval itself happens in Payment Approvals.
+  const handleResubmitTranche = (trancheId: string): string | undefined => {
     const target = draftProfile.tranches.find(t => t.id === trancheId);
-    if (!target) return;
+    if (!target || target.status !== 'Sent Back') return undefined;
+    const others = { ...draftProfile, tranches: draftProfile.tranches.filter(t => t.id !== trancheId) };
+    const error = validateTranche(others, parseFloat(target.amount.replace(/[^0-9.]/g, '')) || 0);
+    if (error) return error;
     const now = new Date().toISOString();
-    const tranches = draftProfile.tranches.map(t => t.id !== trancheId ? t : approve
-      ? { ...t, status: 'Disbursed' as const, reviewedBy: actor.name, reviewedAt: now, disbursedDate: new Date(now).toLocaleDateString('en-GB') }
-      : { ...t, status: 'Rejected' as const, reviewedBy: actor.name, reviewedAt: now, rejectionReason: reason });
-    let extra: Partial<EducationLoanProfile> = {};
-    if (approve) {
-      const disbursedSum = tranches.filter(t => t.status === 'Disbursed').reduce((sum, t) => sum + (parseFloat(t.amount.replace(/[^0-9.]/g, '')) || 0), 0);
-      const sanctionedNum = parseFloat((draftProfile.sanctionedAmount || '').replace(/[^0-9.]/g, '')) || 0;
-      extra = {
-        disbursedAmount: formatMoney(disbursedSum, currencyOf(draftProfile.sanctionedAmount)),
-        loanStage: sanctionedNum > 0 && disbursedSum >= sanctionedNum ? 'Fully Disbursed' : 'Partially Disbursed',
-      };
-    }
-    const updated = commitTranches(tranches, extra, approve, {
-      title: approve ? 'Disbursement approved' : 'Disbursement rejected',
-      description: `${ordinal(target.trancheNumber)} tranche, ${target.amount}, ${approve ? 'approved' : 'rejected'} by ${actor.name}${reason ? `: ${reason}` : ''}.`,
-    });
-    if (approve) onDisbursementApproved?.(updated, { ...target, status: 'Disbursed', reviewedBy: actor.name, reviewedAt: now }, actor.name);
+    const tranches = draftProfile.tranches.map(t => t.id !== trancheId ? t : { ...t, status: 'Pending Approval' as const, submittedBy: actor.name, submittedAt: now, reviewedBy: undefined, reviewedAt: undefined, reviewNote: undefined });
+    commitTranches(tranches, {}, false, { title: 'Disbursement resubmitted', description: `${ordinal(target.trancheNumber)} tranche, ${target.amount}, resubmitted for approval by ${actor.name}.` });
+    return undefined;
   };
 
   const getStageColor = (stage: LoanStage) => {
@@ -367,11 +373,12 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
             id="back-to-lead-btn"
+            title={`Back to ${lead.studentName}`}
+            aria-label={`Back to ${lead.studentName}`}
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Back to Lead ({lead.studentName})</span>
           </button>
 
           <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
@@ -427,56 +434,56 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
       {/* 2. Top Metric Cards Strip - REMOVED, fields now in form */}
 
       {/* 3. Navigation Tabs */}
-      <div className="bg-white p-1 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-1">
+      <div className="flex items-center gap-1.5 overflow-x-auto rounded-[14px] border border-[#E5E7EB] bg-white p-[5px]">
         <button
           onClick={() => setActiveTab('lenders')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`whitespace-nowrap rounded-[9px] px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
             activeTab === 'lenders'
-              ? 'bg-[#2563EB] text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
+              ? 'bg-[#2563EB] text-white'
+              : 'text-[#6B7280] hover:bg-[#F5F7FA]'
           }`}
         >
           Lenders & Disbursement
         </button>
         <button
           onClick={() => setActiveTab('details')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`whitespace-nowrap rounded-[9px] px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
             activeTab === 'details'
-              ? 'bg-[#2563EB] text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
+              ? 'bg-[#2563EB] text-white'
+              : 'text-[#6B7280] hover:bg-[#F5F7FA]'
           }`}
         >
           Application Details
         </button>
         <button
           onClick={() => setActiveTab('notes')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`whitespace-nowrap rounded-[9px] px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
             activeTab === 'notes'
-              ? 'bg-[#2563EB] text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
+              ? 'bg-[#2563EB] text-white'
+              : 'text-[#6B7280] hover:bg-[#F5F7FA]'
           }`}
         >
           Lender Notes ({draftProfile.lenderNotes?.length || 0})
         </button>
         <button
           onClick={() => setActiveTab('documents')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`whitespace-nowrap rounded-[9px] px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
             activeTab === 'documents'
-              ? 'bg-[#2563EB] text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
+              ? 'bg-[#2563EB] text-white'
+              : 'text-[#6B7280] hover:bg-[#F5F7FA]'
           }`}
         >
-          Documents & KYC ({draftProfile.documents.filter(d => d.status === 'Verified').length}/{draftProfile.documents.length})
+          Documents & KYC ({docsVerified}/{docKeys.length})
         </button>
         <button
           onClick={() => setActiveTab('coapplicant')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`whitespace-nowrap rounded-[9px] px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
             activeTab === 'coapplicant'
-              ? 'bg-[#2563EB] text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
+              ? 'bg-[#2563EB] text-white'
+              : 'text-[#6B7280] hover:bg-[#F5F7FA]'
           }`}
         >
-          Co-Applicant & University Expenses
+          Co-Applicants ({application.has_coapplicant === 'no' ? 0 : application.coapplicants.length})
         </button>
       </div>
 
@@ -484,13 +491,9 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
 
       {/* TAB 1: SELECTED LENDERS & DISBURSEMENT */}
       {activeTab === 'lenders' && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <DisbursementSummary profile={draftProfile} />
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Selected Lenders</h3>
-              <span className="text-xs text-slate-500 font-mono">File: {draftProfile.loanFileId}</span>
-            </div>
+          <div>
             <LenderStatusCards
               lenders={(draftProfile.lendersAppliedTo || []) as LenderName[]}
               statusMap={draftProfile.lenderStatusMap || {}}
@@ -505,7 +508,7 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
               renderDetail={(lender, status) => {
                 const has = draftProfile.tranches.some(t => t.lender === lender);
                 if (status !== 'Disbursed' && !has) return null;
-                return <LenderTranches profile={draftProfile} lender={lender} actor={actor} canAdd={status === 'Disbursed'} onSubmitTranche={handleSubmitTranche} onReview={handleReviewTranche} />;
+                return <LenderTranches profile={draftProfile} lender={lender} actor={actor} canAdd={status === 'Disbursed'} onSubmitTranche={handleSubmitTranche} onResubmit={handleResubmitTranche} />;
               }}
             />
           </div>
@@ -563,199 +566,14 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
 
       {/* TAB 2: APPLICATION DETAILS */}
       {activeTab === 'details' && (
-        <div className="max-w-3xl">
-            <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3.5">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-[#2563EB]" />
-                  <h3 className="text-sm font-bold text-slate-900">Loan Details</h3>
-                </div>
-                <span className="text-xs text-slate-500 font-mono">
-                  File: {draftProfile.loanFileId}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="text-[11px] text-slate-500 font-medium block">Type of Loan</label>
-                  <select
-                    value={draftProfile.loanType}
-                    onChange={e => handleFieldChange('loanType', e.target.value as any)}
-                    className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg font-medium text-slate-900 focus:bg-white"
-                  >
-                    <option value="Unsecured (No Collateral)">Unsecured</option>
-                    <option value="Secured (Collateral)">Secured</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[11px] text-slate-500 font-medium block">Loan Amount</label>
-                  <input
-                    type="text"
-                    value={draftProfile.loanAmount || ''}
-                    onChange={e => handleFieldChange('loanAmount', e.target.value)}
-                    className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg font-mono font-bold text-slate-900 focus:bg-white"
-                  />
-                </div>
-
-                <div className="col-span-2">
-                  <label className="text-[11px] text-slate-500 font-medium block">Co-Applicant Name</label>
-                  <input
-                    type="text"
-                    value={draftProfile.coApplicantName || ''}
-                    onChange={e => handleFieldChange('coApplicantName', e.target.value)}
-                    className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg font-medium text-slate-900 focus:bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] text-slate-500 font-medium block">Relation to Student</label>
-                  <input
-                    type="text"
-                    value={draftProfile.coApplicantRelation || ''}
-                    onChange={e => handleFieldChange('coApplicantRelation', e.target.value)}
-                    className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg font-medium text-slate-900 focus:bg-white"
-                    placeholder="Father, Mother, etc."
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] text-slate-500 font-medium block">Co-Applicant Number</label>
-                  <input
-                    type="text"
-                    value={draftProfile.coApplicantNumber || ''}
-                    onChange={e => handleFieldChange('coApplicantNumber', e.target.value)}
-                    className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-900 focus:bg-white"
-                  />
-                </div>
-
-              </div>
-            </div>
-        </div>
-      )}
-
-      {/* TAB 3: DOCUMENTS & KYC */}
-      {activeTab === 'documents' && (
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <FileCheck className="w-4 h-4 text-emerald-600" />
-                <span>Credit Underwriting Document Checklist</span>
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Click any document row to cycle status between Verified, Submitted, and Pending.
-              </p>
-            </div>
-            <div className="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1 rounded-lg">
-              {draftProfile.documents.filter(d => d.status === 'Verified').length} of {draftProfile.documents.length} Cleared
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {draftProfile.documents.map((doc) => (
-              <div 
-                key={doc.id}
-                onClick={() => handleDocumentStatusToggle(doc.id)}
-                className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
-                    doc.status === 'Verified' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
-                  }`}>
-                    {doc.status === 'Verified' ? <Check className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
-                  </div>
-                  <div>
-                    <span className="text-xs font-semibold text-slate-800 block">{doc.name}</span>
-                    <span className="text-[10px] text-slate-400">{doc.category} {doc.required && '• Mandatory'}</span>
-                  </div>
-                </div>
-
-                <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
-                  doc.status === 'Verified' 
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                    : doc.status === 'Submitted'
-                    ? 'bg-blue-50 text-blue-700 border-blue-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200'
-                }`}>
-                  {doc.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: CO-APPLICANT & EXPENSES */}
-      {activeTab === 'coapplicant' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          {/* Co-Applicant Details */}
-          <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3.5">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-amber-600" />
-                <h3 className="text-sm font-bold text-slate-900">Co-Applicant / Financial Guarantor</h3>
-              </div>
-              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                Credit Score: {draftProfile.coApplicantCreditScore || 785}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <label className="text-[11px] text-slate-500 font-medium block">Co-Borrower Name</label>
-                <input
-                  type="text"
-                  value={draftProfile.coApplicantName || ''}
-                  onChange={e => handleFieldChange('coApplicantName', e.target.value)}
-                  className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-900 focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] text-slate-500 font-medium block">Relationship to Student</label>
-                <input
-                  type="text"
-                  value={draftProfile.coApplicantRelation || ''}
-                  onChange={e => handleFieldChange('coApplicantRelation', e.target.value)}
-                  className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white"
-                />
-              </div>
-
-              <div className="col-span-2">
-                <label className="text-[11px] text-slate-500 font-medium block">Employment / Occupation</label>
-                <input
-                  type="text"
-                  value={draftProfile.coApplicantOccupation || ''}
-                  onChange={e => handleFieldChange('coApplicantOccupation', e.target.value)}
-                  className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] text-slate-500 font-medium block">Annual Gross Income (ITR)</label>
-                <input
-                  type="text"
-                  value={draftProfile.coApplicantIncomeAnnual || ''}
-                  onChange={e => handleFieldChange('coApplicantIncomeAnnual', e.target.value)}
-                  className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-800 focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] text-slate-500 font-medium block">CIBIL / Experian Score</label>
-                <input
-                  type="number"
-                  value={draftProfile.coApplicantCreditScore || 780}
-                  onChange={e => handleFieldChange('coApplicantCreditScore', Number(e.target.value))}
-                  className="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg font-mono font-bold text-slate-800 focus:bg-white"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* University Cost of Attendance */}
-          <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3.5">
+        <ApplicationDetails
+          app={application}
+          onChange={handleApplicationChange}
+          loanAmount={draftProfile.loanAmount}
+          onLoanAmount={v => handleFieldChange('loanAmount', v)}
+          universityNames={[...(lead.finalUniversity ? [lead.finalUniversity] : []), ...(lead.universitiesOfInterest || [])]}
+          costs={
+          <div className="rounded-[14px] border border-[#E5E7EB] bg-white p-4 space-y-3.5">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <GraduationCap className="w-4 h-4 text-blue-600" />
@@ -811,20 +629,26 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
               </div>
             </div>
           </div>
-        </div>
+          }
+        />
       )}
-      {isDirty && (
-        <div role="status" className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 shadow-lg">
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500"></span>
-            Unsaved loan edits
-          </span>
-          <button onClick={handleDiscardChanges} className="text-xs font-medium text-slate-600 underline hover:text-slate-900 cursor-pointer">Discard</button>
-          <button onClick={handleSaveLoanProfile} id="save-loan-profile-btn" className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#1E40AF] cursor-pointer">
-            <Save className="h-3.5 w-3.5" /> Save Loan Changes
-          </button>
-        </div>
+
+      {/* TAB 3: DOCUMENTS & KYC */}
+      {activeTab === 'documents' && (
+        <ApplicationDocuments app={application} onChange={handleApplicationChange} />
       )}
+
+      {/* TAB: CO-APPLICANTS */}
+      {activeTab === 'coapplicant' && (
+        <CoApplicants app={application} onChange={handleApplicationChange} />
+      )}
+      <div role="status" aria-hidden={!isDirty} className={`fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3.5 rounded-[14px] border border-[#FDE68A] bg-[#FFFBEB] px-4 py-2.5 text-[13px] font-semibold text-[#92400E] shadow-[0_12px_32px_rgba(17,24,39,0.15)] transition-all duration-200 ${isDirty ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-5 opacity-0'}`}>
+        <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#F59E0B]"></span>Unsaved loan edits</span>
+        <button onClick={handleDiscardChanges} tabIndex={isDirty ? 0 : -1} className="font-medium text-[#6B7280] underline hover:text-[#111827] cursor-pointer">Discard</button>
+        <button onClick={handleSaveLoanProfile} tabIndex={isDirty ? 0 : -1} id="save-loan-profile-btn" className="inline-flex items-center gap-1.5 rounded-[9px] bg-[#2563EB] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#1E40AF] cursor-pointer">
+          <Save className="h-3.5 w-3.5" /> Save Loan Changes
+        </button>
+      </div>
     </div>
   );
 };

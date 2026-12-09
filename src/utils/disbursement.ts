@@ -4,7 +4,9 @@ import { parseAmount } from './money';
 export type ActorRole = 'rm' | 'bde' | 'manager' | 'head';
 export interface Actor { name: string; role: ActorRole }
 
-export const LENDER_STATUSES: Exclude<LenderStageStatus, 'Closed'>[] = ['Doc Pending', 'Logged In', 'Sanctioned', 'PF Paid', 'Disbursed'];
+export const LENDER_STATUSES: Exclude<LenderStageStatus, 'Closed'>[] = ['Doc Pending', 'Logged In', 'Sanctioned', 'PF Paid', 'Disbursed', 'Rejected'];
+/** Lenders in these statuses sit in the Closed group and can be reopened. */
+export const INACTIVE_STATUSES: LenderStageStatus[] = ['Closed', 'Rejected'];
 /** Once a lender reaches one of these, every other lender on the loan is closed. */
 export const CLOSING_STATUSES: LenderStageStatus[] = ['PF Paid', 'Disbursed'];
 
@@ -21,11 +23,13 @@ export function changeLenderStatus(profile: EducationLoanProfile, lender: Lender
   if (from === to) return profile;
   map[lender] = to;
   delete closedFrom[lender];
+  // A rejected lender remembers where it was, so Reopen can put it back.
+  if (to === 'Rejected') closedFrom[lender] = from === 'Closed' ? (profile.lenderClosedFrom?.[lender] ?? 'Doc Pending') : from;
   log.push(transition(lender, from, to, actor, now, 'Status updated'));
   if (CLOSING_STATUSES.includes(to)) {
     (profile.lendersAppliedTo || []).filter((other) => other !== lender).forEach((other) => {
       const previous = map[other] ?? 'Doc Pending';
-      if (previous === 'Closed') return;
+      if (INACTIVE_STATUSES.includes(previous)) return;
       map[other] = 'Closed';
       closedFrom[other] = previous;
       log.push(transition(other, previous, 'Closed', 'System', now, `${lender} moved to ${to}`));
@@ -34,9 +38,10 @@ export function changeLenderStatus(profile: EducationLoanProfile, lender: Lender
   return { ...profile, lenderStatusMap: map, lenderClosedFrom: closedFrom, lenderTransitions: log };
 }
 
-/** Reopens a closed lender at the status it held before it was closed. */
+/** Reopens a closed or rejected lender at the status it held before. */
 export function reopenLender(profile: EducationLoanProfile, lender: LenderName, actor: string, now = new Date().toISOString()): EducationLoanProfile {
-  if ((profile.lenderStatusMap || {})[lender] !== 'Closed') return profile;
+  const current = (profile.lenderStatusMap || {})[lender];
+  if (!current || !INACTIVE_STATUSES.includes(current)) return profile;
   const restored = (profile.lenderClosedFrom || {})[lender] ?? 'Doc Pending';
   const closedFrom = { ...(profile.lenderClosedFrom || {}) };
   delete closedFrom[lender];
@@ -44,7 +49,7 @@ export function reopenLender(profile: EducationLoanProfile, lender: LenderName, 
     ...profile,
     lenderStatusMap: { ...(profile.lenderStatusMap || {}), [lender]: restored },
     lenderClosedFrom: closedFrom,
-    lenderTransitions: [...(profile.lenderTransitions || []), transition(lender, 'Closed', restored, actor, now, 'Reopened')],
+    lenderTransitions: [...(profile.lenderTransitions || []), transition(lender, current, restored, actor, now, 'Reopened')],
   };
 }
 

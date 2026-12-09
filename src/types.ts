@@ -51,12 +51,14 @@ export interface ProductOpportunity {
   completedSoldAt?: string;
   // Maker-checker: marking a product sold needs a Manager or Head to approve it.
   saleApproval?: {
-    status: 'Pending' | 'Approved' | 'Rejected';
+    status: 'Pending' | 'Approved' | 'Rejected' | 'Sent Back';
     submittedBy: string;
     submittedAt: string;
     reviewedBy?: string;
     reviewedAt?: string;
     rejectionReason?: string;
+    /** Checker's comment when the sale is sent back to the RM for review. */
+    reviewNote?: string;
   };
 }
 
@@ -228,7 +230,7 @@ export interface LoanTranche {
   description: string;
   amount: string;
   targetDate: string;
-  status: 'Pending' | 'Scheduled' | 'Disbursed' | 'Pending Approval' | 'Rejected';
+  status: 'Pending' | 'Scheduled' | 'Disbursed' | 'Pending Approval' | 'Rejected' | 'Sent Back';
   disbursedDate?: string;
   beneficiary: string;
   // Maker-checker: the RM submits a tranche, a Manager or the Head approves it before it counts as disbursed.
@@ -238,10 +240,12 @@ export interface LoanTranche {
   reviewedBy?: string;
   reviewedAt?: string;
   rejectionReason?: string;
+  /** Checker's comment when the tranche is sent back to the RM for review. */
+  reviewNote?: string;
 }
 
 export type LenderName = 'Credila' | 'InCred' | 'SBI' | 'PNB';
-export type LenderStageStatus = 'Doc Pending' | 'Logged In' | 'Sanctioned' | 'PF Paid' | 'Disbursed' | 'Closed';
+export type LenderStageStatus = 'Doc Pending' | 'Logged In' | 'Sanctioned' | 'PF Paid' | 'Disbursed' | 'Rejected' | 'Closed';
 export interface LenderTransition {
   id: string;
   lender: LenderName;
@@ -260,6 +264,31 @@ export interface LoanDocument {
   verifiedAt?: string;
   required: boolean;
   fileName?: string;
+}
+
+export type LoanDocStatus = 'Pending' | 'Submitted' | 'Verified' | 'Rejected';
+export interface LoanUniversity { id: string; university_name?: string; field_of_study?: string; intake_season?: string; degree_type?: string }
+export interface LoanCoApplicant {
+  id: string;
+  co_first_name?: string; co_last_name?: string; co_dob?: string; co_relationship?: string;
+  co_pan?: string; co_aadhar?: string; co_employment_status?: string; co_monthly_income?: string;
+  co_credit_score?: string; co_savings?: string;
+}
+/** Answers from the app's education loan application (field names follow the dynamic form JSONs). */
+export interface LoanApplicationData {
+  universities: LoanUniversity[];
+  loan_type?: string; has_coapplicant?: string;
+  first_name?: string; last_name?: string; dob?: string;
+  aadhar_number?: string; pan_number?: string; marital_status?: string; employment_status?: string;
+  work_experience?: string; monthly_salary?: string;
+  highest_qualification?: string; has_scholarship?: string; scholarship_amount?: string;
+  ug_college_name?: string; ug_graduation_year?: string; ug_backlogs?: string;
+  pg_college_name?: string; pg_graduation_year?: string; pg_backlogs?: string;
+  father_first_name?: string; father_last_name?: string; father_phone?: string; father_email?: string;
+  mother_first_name?: string; mother_last_name?: string; mother_phone?: string; mother_email?: string;
+  coapplicants: LoanCoApplicant[];
+  /** Document key (for co-applicants "<coapplicant id>.<key>") to status. */
+  uploaded_documents: Record<string, LoanDocStatus>;
 }
 
 export interface EducationLoanProfile {
@@ -306,6 +335,9 @@ export interface EducationLoanProfile {
   tuitionFee?: string;
   livingExpenses?: string;
   totalCostOfAttendance?: string;
+
+  /** The student's application answers. */
+  application?: LoanApplicationData;
 
   // Documents & Tranches
   documents: LoanDocument[];

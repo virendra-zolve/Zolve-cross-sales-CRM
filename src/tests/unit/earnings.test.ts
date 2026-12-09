@@ -81,6 +81,15 @@ describe('lender statuses', () => {
     expect(next.lenderTransitions?.filter((t) => t.to === 'Closed').length).toBe(2);
   });
 
+  it('Rejected closes only that lender, survives another lender closing the rest, and reopens to its old status', () => {
+    const rejected = changeLenderStatus(base, 'InCred', 'Rejected', 'RM');
+    expect(rejected.lenderStatusMap).toMatchObject({ InCred: 'Rejected', Credila: base.lenderStatusMap?.Credila });
+    const closedOthers = changeLenderStatus(rejected, 'Credila', 'PF Paid', 'RM');
+    expect(closedOthers.lenderStatusMap?.InCred).toBe('Rejected');
+    const reopened = reopenLender(closedOthers, 'InCred', 'Manager');
+    expect(reopened.lenderStatusMap?.InCred).toBe(base.lenderStatusMap?.InCred ?? 'Doc Pending');
+  });
+
   it('reopening restores the previous status and is logged', () => {
     const closed = changeLenderStatus(base, 'Credila', 'Disbursed', 'RM');
     const reopened = reopenLender(closed, 'InCred', 'Manager');
