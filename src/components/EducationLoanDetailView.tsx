@@ -33,7 +33,7 @@ import {
   ActivityItem,
 } from '../types';
 import { LenderStatusCards } from './LenderStatusCards';
-import { DisbursementPanel } from './DisbursementPanel';
+import { DisbursementSummary, LenderTranches } from './DisbursementPanel';
 import { Actor, changeLenderStatus, reopenLender, validateTranche, nextTrancheNumber, ordinal } from '../utils/disbursement';
 import { currencyOf, formatMoney } from '../utils/money';
 
@@ -69,6 +69,7 @@ const DEFAULT_TRANCHES: LoanTranche[] = [
     targetDate: '15/08/2026',
     status: 'Disbursed',
     disbursedDate: '20/08/2026',
+    lender: 'Credila',
     beneficiary: 'Arizona State University Student Accounts',
   },
   {
@@ -78,6 +79,7 @@ const DEFAULT_TRANCHES: LoanTranche[] = [
     amount: '$20,000',
     targetDate: '10/01/2027',
     status: 'Scheduled',
+    lender: 'Credila',
     beneficiary: 'Arizona State University Student Accounts',
   },
   {
@@ -88,6 +90,7 @@ const DEFAULT_TRANCHES: LoanTranche[] = [
     targetDate: '25/08/2026',
     status: 'Disbursed',
     disbursedDate: '25/08/2026',
+    lender: 'Credila',
     beneficiary: 'Student Zolve US Checking Account',
   },
 ];
@@ -151,8 +154,10 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
       documents: DEFAULT_DOCUMENTS,
       tranches: DEFAULT_TRANCHES,
       lendersAppliedTo: ['Credila', 'InCred', 'SBI'] as LenderName[],
-      lenderStatusMap: { Credila: 'Sanctioned', InCred: 'Sanctioned', SBI: 'Logged In' } as Partial<Record<LenderName, LenderStageStatus>>,
+      lenderStatusMap: { Credila: 'Disbursed', InCred: 'Closed', SBI: 'Closed' } as Partial<Record<LenderName, LenderStageStatus>>,
+      lenderClosedFrom: { InCred: 'Sanctioned', SBI: 'Logged In' } as EducationLoanProfile['lenderClosedFrom'],
       lenderTransitions: [],
+      lenderContacts: { Credila: { rmName: 'Kunal Deshmukh', phone: '+91 98201 55432' } } as EducationLoanProfile['lenderContacts'],
       lenderNotes: [
         'Sanction letter approved by Avanse credit committee at 10.25% floating ROI.',
         'First tranche of $25,000 wire transferred directly to University fee portal.',
@@ -166,7 +171,7 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
   // Draft state for staging edits before explicit save
   const [draftProfile, setDraftProfile] = useState<EducationLoanProfile>(() => JSON.parse(JSON.stringify(initialProfile)));
   const [newNoteText, setNewNoteText] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'disbursement' | 'documents' | 'coapplicant'>('overview');
+  const [activeTab, setActiveTab] = useState<'lenders' | 'details' | 'notes' | 'documents' | 'coapplicant'>('lenders');
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
 
   // Check if dirty
@@ -263,6 +268,8 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
     setDraftProfile(prev => changeLenderStatus(prev, lender, status, actor.name));
   const handleLenderReopen = (lender: LenderName) =>
     setDraftProfile(prev => reopenLender(prev, lender, actor.name));
+  const handleLenderContact = (lender: LenderName, contact: { rmName?: string; phone?: string }) =>
+    setDraftProfile(prev => ({ ...prev, lenderContacts: { ...(prev.lenderContacts || {}), [lender]: contact } }));
   const handlePfAmount = (lender: LenderName, amount: string) =>
     setDraftProfile(prev => ({ ...prev, lenderPfAmounts: { ...(prev.lenderPfAmounts || {}), [lender]: amount } }));
 
@@ -400,28 +407,6 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
             </span>
           )}
 
-          {isDirty && (
-            <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg animate-in fade-in">
-              <span className="text-[11px] font-semibold text-amber-800 flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                Unsaved loan edits
-              </span>
-              <button
-                onClick={handleDiscardChanges}
-                className="text-[11px] text-slate-600 hover:text-slate-900 underline font-medium cursor-pointer"
-              >
-                Discard
-              </button>
-              <button
-                onClick={handleSaveLoanProfile}
-                className="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1E40AF] rounded-md shadow-xs transition-colors cursor-pointer"
-                id="save-loan-profile-btn"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>Save Loan Changes</span>
-              </button>
-            </div>
-          )}
 
           {/* Quick Stage Selector */}
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
@@ -444,24 +429,34 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
       {/* 3. Navigation Tabs */}
       <div className="bg-white p-1 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-1">
         <button
-          onClick={() => setActiveTab('overview')}
+          onClick={() => setActiveTab('lenders')}
           className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            activeTab === 'overview'
+            activeTab === 'lenders'
               ? 'bg-[#2563EB] text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          Loan Overview & Terms
+          Lenders & Disbursement
         </button>
         <button
-          onClick={() => setActiveTab('disbursement')}
+          onClick={() => setActiveTab('details')}
           className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            activeTab === 'disbursement'
+            activeTab === 'details'
               ? 'bg-[#2563EB] text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          Disbursement ({draftProfile.tranches.length})
+          Application Details
+        </button>
+        <button
+          onClick={() => setActiveTab('notes')}
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            activeTab === 'notes'
+              ? 'bg-[#2563EB] text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Lender Notes ({draftProfile.lenderNotes?.length || 0})
         </button>
         <button
           onClick={() => setActiveTab('documents')}
@@ -487,16 +482,93 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
 
       {/* 4. Tab Contents */}
 
-      {/* TAB 1: OVERVIEW & TERMS */}
-      {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          {/* Left 7 Cols: Terms & Configuration */}
-          <div className="lg:col-span-7 space-y-4">
+      {/* TAB 1: SELECTED LENDERS & DISBURSEMENT */}
+      {activeTab === 'lenders' && (
+        <div className="space-y-4">
+          <DisbursementSummary profile={draftProfile} />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">Selected Lenders</h3>
+              <span className="text-xs text-slate-500 font-mono">File: {draftProfile.loanFileId}</span>
+            </div>
+            <LenderStatusCards
+              lenders={(draftProfile.lendersAppliedTo || []) as LenderName[]}
+              statusMap={draftProfile.lenderStatusMap || {}}
+              pfAmounts={draftProfile.lenderPfAmounts || {}}
+              transitions={draftProfile.lenderTransitions || []}
+              contacts={draftProfile.lenderContacts || {}}
+              onContactChange={handleLenderContact}
+              onChangeStatus={handleLenderStatus}
+              onPfAmountChange={handlePfAmount}
+              onReopen={handleLenderReopen}
+              onAddLender={lender => handleFieldChange('lendersAppliedTo', [...(draftProfile.lendersAppliedTo || []), lender])}
+              renderDetail={(lender, status) => {
+                const has = draftProfile.tranches.some(t => t.lender === lender);
+                if (status !== 'Disbursed' && !has) return null;
+                return <LenderTranches profile={draftProfile} lender={lender} actor={actor} canAdd={status === 'Disbursed'} onSubmitTranche={handleSubmitTranche} onReview={handleReviewTranche} />;
+              }}
+            />
+          </div>
+
+        </div>
+      )}
+
+      {/* TAB: LENDER NOTES */}
+      {activeTab === 'notes' && (
+        <div className="max-w-3xl">
+            <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+              <div className="flex items-center justify-between pb-1 border-b border-slate-100">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 text-amber-600" />
+                  <span>Lender Notes & Credit Updates</span>
+                </h3>
+                <span className="text-[11px] text-slate-400 font-mono">
+                  {draftProfile.lenderNotes?.length || 0} updates
+                </span>
+              </div>
+
+              {/* Add Note Input */}
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newNoteText}
+                  onChange={e => setNewNoteText(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') handleAddLenderNote();
+                  }}
+                  placeholder="Record lender status / disbursal note..."
+                  className="flex-1 p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:outline-hidden"
+                />
+                <button
+                  onClick={handleAddLenderNote}
+                  disabled={!newNoteText.trim()}
+                  className="px-3 py-1.5 text-xs font-semibold bg-slate-800 text-white rounded-lg hover:bg-slate-900 disabled:opacity-50 cursor-pointer"
+                >
+                  Add
+                </button>
+              </div>
+
+              {/* Notes list */}
+              <div className="space-y-2 pt-1 max-h-60 overflow-y-auto">
+                {draftProfile.lenderNotes?.map((note, idx) => (
+                  <div key={idx} className="p-2.5 rounded-lg bg-amber-50/60 border border-amber-200/70 text-xs text-slate-800 flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>
+                    <p className="flex-1 leading-relaxed">{note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+        </div>
+      )}
+
+      {/* TAB 2: APPLICATION DETAILS */}
+      {activeTab === 'details' && (
+        <div className="max-w-3xl">
             <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3.5">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-[#2563EB]" />
-                  <h3 className="text-sm font-bold text-slate-900">Loan Details & Lender Status</h3>
+                  <h3 className="text-sm font-bold text-slate-900">Loan Details</h3>
                 </div>
                 <span className="text-xs text-slate-500 font-mono">
                   File: {draftProfile.loanFileId}
@@ -557,123 +629,9 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
                   />
                 </div>
 
-                <div className="col-span-2">
-                  <label className="text-[11px] text-slate-500 font-medium block">Lenders Applied To</label>
-                  <div className="grid grid-cols-4 gap-2 mt-1">
-                    {(['Credila', 'InCred', 'SBI', 'PNB'] as const).map(lender => (
-                      <label key={lender} className="flex items-center gap-2 p-2 rounded border border-slate-200 bg-slate-50/50 hover:bg-slate-50 cursor-pointer text-xs">
-                        <input
-                          type="checkbox"
-                          checked={(draftProfile.lendersAppliedTo || []).includes(lender)}
-                          onChange={e => {
-                            const current = draftProfile.lendersAppliedTo || [];
-                            const updated = e.target.checked 
-                              ? [...current, lender]
-                              : current.filter(l => l !== lender);
-                            handleFieldChange('lendersAppliedTo', updated as any);
-                          }}
-                          className="w-3.5 h-3.5 text-[#2563EB] rounded border-slate-300 focus:ring-[#2563EB]"
-                        />
-                        <span className="font-medium text-slate-700">{lender}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="col-span-2">
-                  <LenderStatusCards
-                    lenders={(draftProfile.lendersAppliedTo || []) as LenderName[]}
-                    statusMap={draftProfile.lenderStatusMap || {}}
-                    pfAmounts={draftProfile.lenderPfAmounts || {}}
-                    transitions={draftProfile.lenderTransitions || []}
-                    onChangeStatus={handleLenderStatus}
-                    onPfAmountChange={handlePfAmount}
-                    onReopen={handleLenderReopen}
-                    onAddTranche={() => setActiveTab('disbursement')}
-                  />
-                </div>
               </div>
             </div>
-
-            {/* Lender RM Contact Card */}
-            <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-              <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Building className="w-3.5 h-3.5 text-blue-600" />
-                <span>Lender Relationship & Operations Contact</span>
-              </h4>
-              <div className="grid grid-cols-3 gap-3 text-xs">
-                <div>
-                  <span className="text-[11px] text-slate-400 block">Lender Branch</span>
-                  <span className="font-semibold text-slate-800">{draftProfile.lenderBranch}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-slate-400 block">Credit RM Name</span>
-                  <span className="font-semibold text-slate-800">{draftProfile.lenderRmName}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-slate-400 block">Contact Phone</span>
-                  <span className="font-mono text-slate-700">{draftProfile.lenderRmContact}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right 5 Cols: Lender Notes */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-              <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                  <FileText className="w-4 h-4 text-amber-600" />
-                  <span>Lender Notes & Credit Updates</span>
-                </h3>
-                <span className="text-[11px] text-slate-400 font-mono">
-                  {draftProfile.lenderNotes?.length || 0} updates
-                </span>
-              </div>
-
-              {/* Add Note Input */}
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newNoteText}
-                  onChange={e => setNewNoteText(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') handleAddLenderNote();
-                  }}
-                  placeholder="Record lender status / disbursal note..."
-                  className="flex-1 p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:outline-hidden"
-                />
-                <button
-                  onClick={handleAddLenderNote}
-                  disabled={!newNoteText.trim()}
-                  className="px-3 py-1.5 text-xs font-semibold bg-slate-800 text-white rounded-lg hover:bg-slate-900 disabled:opacity-50 cursor-pointer"
-                >
-                  Add
-                </button>
-              </div>
-
-              {/* Notes list */}
-              <div className="space-y-2 pt-1 max-h-60 overflow-y-auto">
-                {draftProfile.lenderNotes?.map((note, idx) => (
-                  <div key={idx} className="p-2.5 rounded-lg bg-amber-50/60 border border-amber-200/70 text-xs text-slate-800 flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>
-                    <p className="flex-1 leading-relaxed">{note}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
-      )}
-
-      {/* TAB 2: DISBURSEMENT (maker-checker) */}
-      {activeTab === 'disbursement' && (
-        <DisbursementPanel
-          profile={draftProfile}
-          actor={actor}
-          onSubmitTranche={handleSubmitTranche}
-          onReview={handleReviewTranche}
-        />
       )}
 
       {/* TAB 3: DOCUMENTS & KYC */}
@@ -853,6 +811,18 @@ export const EducationLoanDetailView: React.FC<EducationLoanDetailViewProps> = (
               </div>
             </div>
           </div>
+        </div>
+      )}
+      {isDirty && (
+        <div role="status" className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 shadow-lg">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500"></span>
+            Unsaved loan edits
+          </span>
+          <button onClick={handleDiscardChanges} className="text-xs font-medium text-slate-600 underline hover:text-slate-900 cursor-pointer">Discard</button>
+          <button onClick={handleSaveLoanProfile} id="save-loan-profile-btn" className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#1E40AF] cursor-pointer">
+            <Save className="h-3.5 w-3.5" /> Save Loan Changes
+          </button>
         </div>
       )}
     </div>

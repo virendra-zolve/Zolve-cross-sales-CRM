@@ -43,7 +43,7 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
   onSaleApproved,
 }) => {
   const [draftLead, setDraftLead] = useState<StudentLead>(JSON.parse(JSON.stringify(lead)));
-  const [currentSection, setCurrentSection] = useState<MenuSection>('profile');
+  const [currentSection, setCurrentSection] = useState<MenuSection>('products');
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [isCallStatusModalOpen, setIsCallStatusModalOpen] = useState(false);
   const [selectedCallStatus, setSelectedCallStatus] = useState<string>(draftLead.callingStatus || 'Not Attempted');
@@ -266,12 +266,12 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
   const isUnclaimed = draftLead.claimStatus !== 'Claimed' && !draftLead.acquireLifecycle?.owner;
 
   const menuItems = [
+    { id: 'products' as MenuSection, label: 'Products' },
     { id: 'profile' as MenuSection, label: 'Study Plan' },
     { id: 'academic' as MenuSection, label: 'Academic' },
     { id: 'financial' as MenuSection, label: 'Financial' },
     { id: 'documents' as MenuSection, label: 'Documents' },
     { id: 'activity' as MenuSection, label: 'Activity' },
-    { id: 'products' as MenuSection, label: 'Products' },
     { id: 'notes' as MenuSection, label: 'Notes' },
   ];
 
@@ -383,7 +383,7 @@ export const LeadDetailViewRefactored: React.FC<LeadDetailViewRefactoredProps> =
       </div>
 
       {/* Qualification Banner: full editor for Pending, compact pill once decided */}
-      {isPendingQualification ? (
+      {detailContext === 'monetization' ? null : isPendingQualification ? (
         <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
           <div className="flex flex-wrap items-center gap-3">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900">

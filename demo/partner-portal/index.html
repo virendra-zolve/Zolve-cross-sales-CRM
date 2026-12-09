@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zolve Partner Portal (demo)</title>
+<style>
+  :root{
+    --accent:#FF6B35; --accent-dark:#E85A24; --accent-tint:#FFF1EB; --accent-tint-2:#FFE0D3;
+    --ink:#1F2937; --ink-2:#6B7280; --ink-3:#9CA3AF;
+    --bg:#FFFFFF; --bg-2:#F9FAFB; --bg-3:#F3F4F6; --line:#E5E7EB;
+    --footer:#202020;
+    --font:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;
+    --shadow-md:0 4px 6px rgba(0,0,0,.1); --shadow-lg:0 10px 40px rgba(0,0,0,.15);
+  }
+  *{box-sizing:border-box;margin:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+  .btn{display:inline-flex;align-items:center;gap:8px;font:600 14px var(--font);padding:11px 22px;border-radius:8px;border:1px solid transparent;cursor:pointer;transition:.15s}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .btn-primary:hover{background:var(--accent-dark)}
+  .btn-outline{border-color:var(--line);color:var(--ink);background:#fff}
+  .btn-outline:hover{border-color:var(--ink-3)}
+  .btn-ghost{color:var(--ink);padding:11px 14px}
+  .btn-ghost:hover{color:var(--accent-dark)}
+
+  header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .nav{height:64px;display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand img{height:30px}
+  .brand span{font-size:12px;font-weight:600;color:var(--ink-2);border-left:1px solid var(--line);padding-left:12px}
+  .links{display:flex;gap:28px;font-size:14px;font-weight:500;color:var(--ink-2)}
+  .links a:hover{color:var(--ink)}
+  .actions{display:flex;gap:8px}
+
+  /* Hero */
+  .hero{background:linear-gradient(180deg,var(--accent-tint),#fff 90%)}
+  .hero .wrap{display:grid;grid-template-columns:1.3fr .7fr;gap:48px;align-items:center;padding-top:56px;padding-bottom:48px}
+  h1{font-size:50px;line-height:1.1;letter-spacing:-.02em}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lead{font-size:18px;color:var(--ink-2);margin-top:18px;max-width:600px}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg);padding:20px}
+  .card-h{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+  .card-h small{font-weight:400;color:var(--ink-3);font-size:11px}
+  .earn{margin-top:14px;background:var(--accent-tint);border-radius:12px;padding:14px 16px}
+  .earn small{font-size:12px;color:var(--ink-2)}
+  .earn b{display:block;font-size:30px;color:var(--accent-dark);letter-spacing:-.01em}
+  .earn .split{display:flex;gap:16px;font-size:12px;color:var(--ink-2);margin-top:2px}
+  .earn .split span b{display:inline;font-size:12px;color:var(--ink)}
+  .rm{display:flex;align-items:center;gap:12px;margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .avatar{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+  .rm div small{display:block;font-size:11px;color:var(--ink-2)}
+  .rm div b{font-size:14px}
+  .rm .dot{margin-left:auto;font-size:12px;color:#047857;font-weight:600;white-space:nowrap}
+  .rm .dot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#10B981;margin-right:6px}
+  .rows{margin-top:12px;display:grid;gap:8px}
+  .row{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--bg-3);border-radius:10px;padding:8px 12px;font-size:13px}
+  .row small{display:block;color:var(--ink-2);font-size:11px}
+  .pill{font-size:11px;font-weight:600;border-radius:999px;padding:3px 9px}
+  .p-ok{background:#D1FAE5;color:#047857}.p-wait{background:#FEF3C7;color:#B45309}.p-act{background:var(--accent-tint-2);color:var(--accent-dark)}
+
+  /* Trust strip */
+  .trust{background:#fff;padding-bottom:8px}
+  .trust .wrap{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow-md);max-width:1152px;width:calc(100% - 48px);padding:0}
+  .t{padding:20px 24px;border-right:1px solid var(--line)}
+  .t:last-child{border-right:0}
+  .t b{display:block;font-size:30px;line-height:1.1;color:var(--ink);letter-spacing:-.01em}
+  .t b i{font-style:normal;color:var(--accent)}
+  .t span{font-size:13px;color:var(--ink-2)}
+
+  section.block{padding:56px 0}
+  section.alt{background:var(--bg-2)}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  h2{font-size:34px;letter-spacing:-.01em;margin-top:8px;line-height:1.2}
+  .sub{color:var(--ink-2);margin-top:10px;max-width:620px}
+  .center{text-align:center}.center .sub{margin-left:auto;margin-right:auto}
+
+  /* Highlights */
+  .hl2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:36px;text-align:left}
+  .big{border-radius:18px;padding:32px;border:1px solid var(--line);background:#fff;display:flex;gap:20px;align-items:flex-start}
+  .big.a{background:linear-gradient(135deg,var(--accent-tint),#fff 70%);border-color:var(--accent-tint-2)}
+  .big .bi{width:52px;height:52px;flex:none;border-radius:14px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700}
+  .big.b .bi{background:var(--ink)}
+  .big .k{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-dark)}
+  .big h3{font-size:24px;line-height:1.25;margin-top:6px;letter-spacing:-.01em;color:var(--ink)}
+  .big p{margin-top:8px;font-size:15px;color:var(--ink-2)}
+  .big ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+  .big li{font-size:14px;font-weight:500;display:flex;gap:10px;align-items:center}
+  .big li::before{content:"✓";width:20px;height:20px;flex:none;border-radius:50%;background:var(--accent-tint-2);color:var(--accent-dark);font-size:12px;font-weight:700;display:grid;place-items:center}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px;text-align:left}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;transition:.15s}
+  .tile:hover{box-shadow:var(--shadow-md);border-color:var(--accent-tint-2)}
+  .ico{width:38px;height:38px;border-radius:10px;background:var(--accent-tint);color:var(--accent);display:grid;place-items:center;font-size:18px}
+  .tile h3{font-size:15px;margin-top:12px}
+  .tile p{font-size:13px;color:var(--ink-2);margin-top:6px}
+
+  .prods{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:32px;text-align:left}
+  .prod{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;font-weight:600}
+  .prod i{font-style:normal;width:32px;height:32px;flex:none;border-radius:8px;background:var(--accent-tint);display:grid;place-items:center}
+
+  /* How to partner (highlighted) */
+  .partner{background:linear-gradient(180deg,var(--accent-tint),var(--accent-tint-2));border-top:1px solid var(--accent-tint-2);border-bottom:1px solid var(--accent-tint-2)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:36px;text-align:left;position:relative}
+  .step{background:#fff;border-radius:18px;padding:28px;box-shadow:var(--shadow-md);position:relative}
+  .step:not(:last-child)::after{content:"→";position:absolute;right:-20px;top:50%;transform:translateY(-50%);z-index:2;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:14px}
+  .num{width:44px;height:44px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;font-size:20px;display:grid;place-items:center}
+  .step h3{margin-top:16px;font-size:19px}.step p{margin-top:6px;font-size:14px;color:var(--ink-2)}
+  .step .tag{display:inline-block;margin-top:14px;font-size:12px;font-weight:700;color:var(--accent-dark);background:var(--accent-tint);border-radius:999px;padding:4px 12px}
+  .partner .cta{justify-content:center;margin-top:32px}
+
+  /* FAQ */
+  .faq{max-width:820px;margin:32px auto 0;text-align:left;display:grid;gap:10px}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 20px}
+  .faq details[open]{border-color:var(--accent-tint-2);box-shadow:var(--shadow-md)}
+  .faq summary{cursor:pointer;list-style:none;font-weight:600;font-size:15px;padding:16px 0;display:flex;justify-content:space-between;gap:16px;align-items:center}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";font-size:22px;color:var(--accent);line-height:1}
+  .faq details[open] summary::after{content:"–"}
+  .faq details p{font-size:14px;color:var(--ink-2);padding:0 0 16px}
+
+  .final{background:var(--ink);color:#fff;border-radius:20px;padding:44px 32px;text-align:center}
+  .final h2{margin:0}.final p{color:#D1D5DB;margin:10px auto 24px;max-width:520px}
+  .final .cta{justify-content:center;margin:0}
+  .final .btn-outline{background:transparent;color:#fff;border-color:#4B5563}
+  .final .btn-outline:hover{border-color:#fff}
+
+  /* Footer (mirrors zolve.com) */
+  footer{background:var(--footer);color:#fff;padding:56px 0 28px;margin-top:56px}
+  .f-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+  .f-top img{height:34px;background:#fff;padding:8px 12px;border-radius:8px;box-sizing:content-box}
+  .f-cols{display:grid;grid-template-columns:repeat(4,1fr) 1.6fr;gap:32px;margin-top:36px;padding-bottom:32px;border-bottom:1px solid #3a3a3a}
+  .f-cols h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#fff;font-weight:600}
+  .f-cols a,.f-cols p{display:block;font-size:13px;color:#9CA3AF;margin-top:12px}
+  .f-cols a:hover{color:#fff}
+  .f-cols .lbl{color:#fff;font-weight:600;margin-top:16px}
+  .f-legal{display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:#9CA3AF;padding:20px 0}
+  .f-legal a:hover{color:#fff}
+  .f-disc{font-size:11.5px;line-height:1.6;color:#8b8f97;display:grid;gap:10px}
+  .f-bot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid #3a3a3a;font-size:12px;color:#9CA3AF}
+  .social{display:flex;gap:14px}.social a:hover{color:#fff}
+
+
+  /* Lender logos */
+  .logos{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:32px}
+  .logo{height:84px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:700;font-size:16px;color:var(--ink);letter-spacing:-.01em;text-align:center;transition:.15s}
+  .logo:hover{box-shadow:var(--shadow-md);border-color:var(--accent-tint-2)}
+  .logo img{max-height:44px;max-width:100%;object-fit:contain}
+  .logo.more{background:var(--accent-tint);border-color:var(--accent-tint-2);color:var(--accent-dark)}
+
+  /* Signup modal */
+  .modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(17,24,39,.55)}
+  .modal.open{display:flex}
+  .dialog{background:#fff;border-radius:18px;box-shadow:var(--shadow-lg);width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:28px;position:relative}
+  .dialog .x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:26px;line-height:1;color:var(--ink-2);cursor:pointer}
+  .dialog h3{font-size:22px}
+  .dialog .hint{font-size:14px;color:var(--ink-2);margin-top:4px}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+  .fields .full{grid-column:1/-1}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+  .field label small{font-weight:400;color:var(--ink-3)}
+  .field input{width:100%;font:14px var(--font);padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);outline:none}
+  .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint-2)}
+  .field.err input{border-color:#DC2626}
+  .field .msg{display:none;font-size:12px;color:#DC2626;margin-top:4px}
+  .field.err .msg{display:block}
+  .dialog .btn-primary{width:100%;justify-content:center;margin-top:20px;padding:13px}
+  .done{text-align:center;padding:24px 8px;display:none}
+  .done .tick{width:64px;height:64px;border-radius:50%;background:var(--accent-tint);color:var(--accent);display:grid;place-items:center;font-size:32px;margin:0 auto 16px}
+  .done p{color:var(--ink-2);margin-top:8px}
+  .done .btn{margin-top:20px}
+
+
+  /* ---------- Partner portal (logged-in, not yet approved) ---------- */
+  body.in-portal > header, body.in-portal > section, body.in-portal > footer{display:none}
+  #portal{display:none;min-height:100vh;background:var(--bg-2)}
+  body.in-portal #portal{display:block}
+  .ptop{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .ptop .wrap{height:64px;display:flex;align-items:center;justify-content:space-between}
+  .user{display:flex;align-items:center;gap:12px;font-size:13px}
+  .user .av{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700}
+  .user small{display:block;color:var(--ink-2);font-size:11px;line-height:1.2}
+  .user b{font-size:13px}
+  .status{font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px;background:#FEF3C7;color:#B45309}
+  .status.ver{background:var(--accent-tint-2);color:var(--accent-dark)}
+  .pmain{max-width:860px;margin:0 auto;padding:32px 24px 64px}
+  .banner{display:flex;gap:14px;align-items:flex-start;background:var(--accent-tint);border:1px solid var(--accent-tint-2);border-radius:14px;padding:16px 20px}
+  .banner .bi2{width:38px;height:38px;flex:none;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:18px;font-weight:700}
+  .banner h1{font-size:20px;letter-spacing:-.01em;line-height:1.3}
+  .banner p{font-size:14px;color:var(--ink-2);margin-top:2px}
+  .stepper{display:flex;gap:8px;margin:24px 0 16px;flex-wrap:wrap}
+  .stepper button{font:600 13px var(--font);border:1px solid var(--line);background:#fff;color:var(--ink-2);padding:8px 16px;border-radius:999px;cursor:pointer}
+  .stepper button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .stepper button.bad{border-color:#DC2626;color:#DC2626}
+  .pcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:var(--shadow-md)}
+  .pcard h3.sec{font-size:15px;margin:26px 0 4px;padding-top:20px;border-top:1px solid var(--bg-3)}
+  .pcard h3.sec:first-child{margin-top:0;padding-top:0;border-top:0}
+  .pcard .note{font-size:13px;color:var(--ink-2);margin-bottom:10px}
+  .pcard .fields{margin-top:14px}
+  .pcard select{width:100%;font:14px var(--font);padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:#fff;outline:none}
+  .pcard select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint-2)}
+  .field.err select{border-color:#DC2626}
+  .check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-top:12px;cursor:pointer}
+  .check input{accent-color:var(--accent)}
+  .hide{display:none!important}
+  .crow{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:10px}
+  .crow .rm2{border:0;background:none;color:var(--ink-3);font-size:22px;cursor:pointer;padding:6px 8px}
+  .crow .rm2:hover{color:#DC2626}
+  .btn-sm{font:600 13px var(--font);border:1px dashed var(--accent);color:var(--accent-dark);background:var(--accent-tint);border-radius:8px;padding:8px 14px;cursor:pointer;margin-top:12px}
+  .doc{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
+  .doc.err{border-color:#DC2626}
+  .doc b{font-size:14px}.doc b i{color:#DC2626;font-style:normal}
+  .doc small{display:block;font-size:12px;color:var(--ink-2)}
+  .doc label.up{font:600 12px var(--font);color:var(--accent-dark);background:var(--accent-tint);border:1px solid var(--accent-tint-2);padding:7px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .doc input{display:none}
+  .pnav{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
+  .pnav .btn{min-width:120px;justify-content:center}
+  .ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .ghost:hover{border-color:var(--ink-3)}
+  .pnav .spacer{flex:1}
+  .formerr{display:none;margin-top:16px;font-size:13px;color:#DC2626;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:10px 14px}
+
+  .submitted{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-md);padding:40px 32px;text-align:center;display:none}
+  .submitted .tick{width:68px;height:68px;border-radius:50%;background:var(--accent-tint);color:var(--accent);display:grid;place-items:center;font-size:34px;margin:0 auto 18px}
+  .submitted h2{font-size:26px;margin:0}
+  .submitted p.msg{font-size:16px;color:var(--ink-2);margin:10px auto 0;max-width:520px}
+  .track{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:32px auto 0;max-width:640px;text-align:left}
+  .tk{border:1px solid var(--line);border-radius:12px;padding:14px}
+  .tk .d{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--bg-3);color:var(--ink-3)}
+  .tk.ok{background:#F0FDF4;border-color:#BBF7D0}.tk.ok .d{background:#10B981;color:#fff}
+  .tk.now{background:var(--accent-tint);border-color:var(--accent-tint-2)}.tk.now .d{background:var(--accent);color:#fff}
+  .tk b{display:block;font-size:13px;margin-top:8px}.tk small{font-size:12px;color:var(--ink-2)}
+  .submitted .btn{margin-top:28px}
+  .resetlink{display:block;margin-top:14px;font-size:12px;color:var(--ink-3);cursor:pointer;background:none;border:0;font-family:var(--font)}
+  .resetlink:hover{color:var(--ink)}
+
+  /* login dialog extras */
+  .dialog.sm{max-width:420px}
+  .lnk{color:var(--accent-dark);font-weight:600;cursor:pointer;background:none;border:0;font:600 13px var(--font);padding:0}
+  .lnk:hover{text-decoration:underline}
+  .swap{text-align:center;font-size:13px;color:var(--ink-2);margin-top:16px}
+  .demo-hint{font-size:12px;color:var(--ink-3);margin-top:14px;text-align:center}
+
+  @media(max-width:1000px){
+    .hero .wrap{grid-template-columns:1fr}
+    h1{font-size:38px}h1 br{display:none}.links{display:none}
+    .trust .wrap{grid-template-columns:repeat(2,1fr)}.t:nth-child(2){border-right:0}.t:nth-child(-n+2){border-bottom:1px solid var(--line)}
+    .hl2{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.step:not(:last-child)::after{display:none}.grid4{grid-template-columns:repeat(2,1fr)}
+    .prods{grid-template-columns:repeat(2,1fr)}
+    .f-cols{grid-template-columns:repeat(2,1fr)}.logos{grid-template-columns:repeat(3,1fr)}.fields{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="brand"><img src="zolve-logo.png" alt="Zolve" /><span>Partner Portal</span></div>
+    <nav class="links"><a href="#benefits">Why Zolve</a><a href="#products">Products</a><a href="#partners">Partners</a><a href="#how">Become a partner</a><a href="#faq">FAQs</a></nav>
+    <div class="actions"><a data-login class="btn btn-ghost" href="#">Login</a><a data-signup class="btn btn-primary" href="#">Sign up</a></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Focus on building business.<br /><em>Leave the backend to Zolve.</em></h1>
+      <p class="lead">Highest payouts and one stop for every product, from 80+ vendors across the globe, with a dedicated relationship manager by your side. Don't let funding be the reason your students drop off.</p>
+      <div class="cta">
+        <a data-signup class="btn btn-primary" href="#">Partner with us →</a>
+        <a data-login class="btn btn-outline" href="#">Partner login</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">Your business at a glance <small>Sample view</small></div>
+      <div class="earn">
+        <small>Commission earned this month</small>
+        <b>₹4.2L</b>
+        <div class="split"><span><b>₹3.1L</b> paid</span><span><b>₹1.1L</b> pending</span></div>
+      </div>
+      <div class="rm">
+        <div class="avatar">R</div>
+        <div><small>Your relationship manager</small><b>Riya Sharma</b></div>
+        <span class="dot">Available</span>
+      </div>
+      <div class="rows">
+        <div class="row"><div>Aarav S.<small>Education Loan</small></div><span class="pill p-ok">Sanctioned</span></div>
+        <div class="row"><div>Meera K.<small>US Bank Account</small></div><span class="pill p-act">In review</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="trust">
+  <div class="wrap">
+    <div class="t"><b>2000<i>+</i></b><span>partners already working with us</span></div>
+    <div class="t"><b>20,000<i>+</i></b><span>students served</span></div>
+    <div class="t"><b>80<i>+</i></b><span>product vendors across the globe</span></div>
+    <div class="t"><b>1:1</b><span>dedicated relationship manager</span></div>
+  </div>
+</section>
+
+<section class="block" id="benefits">
+  <div class="wrap center">
+    <div class="eyebrow">Why partners choose Zolve</div>
+    <h2>Grow quickly. Manage easily.</h2>
+    <div class="hl2">
+      <div class="big a">
+        <div class="bi">₹</div>
+        <div>
+          <div class="k">Highest payouts</div>
+          <h3>The best commissions in the industry</h3>
+          <p>Know exactly what you earn on every lead.</p>
+          <ul><li>Transparent commission structure</li><li>Timely payouts, every cycle</li><li>Live earned and pending tracking</li></ul>
+        </div>
+      </div>
+      <div class="big b">
+        <div class="bi">▦</div>
+        <div>
+          <div class="k">One stop for all solutions</div>
+          <h3>Every student need, one login</h3>
+          <p>Stop juggling vendors and portals.</p>
+          <ul><li>17 products across finance, banking and living</li><li>80+ vendors across the globe</li><li>One dashboard for every lead</li></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid4">
+      <div class="tile"><div class="ico">☎</div><h3>Dedicated relationship manager</h3><p>One person who knows your business and gets you quick, reliable answers.</p></div>
+      <div class="tile"><div class="ico">↗</div><h3>Track every lead, live</h3><p>Real-time status from lead to disbursal, in your dashboard.</p></div>
+      <div class="tile"><div class="ico">⚡</div><h3>Fast, smooth applications</h3><p>A simple digital process, so funding stops being the reason students drop off.</p></div>
+      <div class="tile"><div class="ico">✓</div><h3>The right offer, every time</h3><p>Multiple vendors per product, so students get the best fit, not the only option.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="products">
+  <div class="wrap center">
+    <div class="eyebrow">One platform, all products</div>
+    <h2>Everything your students need, in one place</h2>
+    <div class="prods">
+      <div class="prod"><i>🎓</i>Education Loan</div>
+      <div class="prod"><i>💳</i>US Credit Card</div>
+      <div class="prod"><i>🏦</i>US Bank Account</div>
+      <div class="prod"><i>💳</i>UK Credit Cards</div>
+      <div class="prod"><i>🌍</i>European Accounts</div>
+      <div class="prod"><i>🔒</i>Germany Blocked Accounts</div>
+      <div class="prod"><i>🏦</i>Australia Accounts</div>
+      <div class="prod"><i>🔒</i>Canada Blocked Accounts</div>
+      <div class="prod"><i>🎫</i>Test Vouchers</div>
+      <div class="prod"><i>💸</i>Money Transfers</div>
+      <div class="prod"><i>🛡️</i>Insurance</div>
+      <div class="prod"><i>🏠</i>Accommodation</div>
+      <div class="prod"><i>🚗</i>Auto Loans</div>
+      <div class="prod"><i>🔁</i>Refinance</div>
+      <div class="prod"><i>📶</i>eSIM</div>
+      <div class="prod"><i>🛋️</i>Airport Lounge</div>
+      <div class="prod"><i>💎</i>Visa Premium Lounge</div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="partners">
+  <div class="wrap center">
+    <div class="eyebrow">Our partners</div>
+    <h2>Our partner vendors</h2>
+    <div class="logos"><div class="logo"><img src="logos/icici.svg" alt="ICICI Bank" loading="lazy" /></div><div class="logo"><img src="logos/axis.svg" alt="Axis Bank" loading="lazy" /></div><div class="logo">HDFC Credila</div><div class="logo"><img src="logos/pnb.svg" alt="Punjab National Bank" loading="lazy" /></div><div class="logo"><img src="logos/union.svg" alt="Union Bank of India" loading="lazy" /></div><div class="logo"><img src="logos/idfc.svg" alt="IDFC FIRST Bank" loading="lazy" /></div><div class="logo"><img src="logos/yes.svg" alt="YES Bank" loading="lazy" /></div><div class="logo">Avanse</div><div class="logo"><img src="logos/tata.jpg" alt="Tata Capital" loading="lazy" /></div><div class="logo">Auxilo</div><div class="logo">Prodigy Finance</div><div class="logo">Combitz</div><div class="logo">Digit</div><div class="logo">Xotik</div><div class="logo"><img src="logos/visa.svg" alt="Visa" loading="lazy" /></div><div class="logo"><img src="logos/mastercard.svg" alt="Mastercard" loading="lazy" /></div><div class="logo more">80+ More</div></div>
+  </div>
+</section>
+
+<section class="block partner" id="how">
+  <div class="wrap center">
+    <div class="eyebrow">How to partner with us</div>
+    <h2>Start earning in three simple steps</h2>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>Fill the signup form</h3><p>Tell us about you and your business. It only takes a few minutes.</p></div>
+      <div class="step"><div class="num">2</div><h3>Zolve team contacts you</h3><p>A Zolve team member reaches out to walk you through everything.</p><span class="tag">Within 24 hours</span></div>
+      <div class="step"><div class="num">3</div><h3>Sign agreement &amp; start earning</h3><p>Sign the partner agreement, add your first leads and start earning.</p></div>
+    </div>
+    <div class="cta"><a data-signup class="btn btn-primary" href="#">Fill the signup form →</a></div>
+  </div>
+</section>
+
+<section class="block" id="faq">
+  <div class="wrap center">
+    <div class="eyebrow">FAQs</div>
+    <h2>Questions partners ask us</h2>
+    <div class="faq">
+      <details open><summary>Who can partner with Zolve?</summary><p>Education consultants, overseas education agents and recruitment partners who help students plan and fund their study abroad journey.</p></details>
+      <details><summary>How long does it take to get started?</summary><p>Fill the signup form and the Zolve team will contact you within 24 hours. Once the agreement is signed, you can start adding leads and earning.</p></details>
+      <details><summary>Which products can I refer?</summary><p>Education loans, US and UK credit cards, bank accounts in the US, Europe and Australia, blocked accounts for Germany and Canada, test vouchers, money transfers, insurance, accommodation, auto loans, refinance, eSIM, airport lounge access and Visa premium lounge, all from one platform.</p></details>
+      <details><summary>How and when do I get paid?</summary><p>Commissions are transparent and tracked live in your dashboard, with earned and pending amounts for every lead. Payout timelines are set out in your partner agreement.</p></details>
+      <details><summary>Can I track the status of my students' applications?</summary><p>Yes. Your dashboard shows real-time status for every lead, from submission to disbursal.</p></details>
+      <details><summary>Will I have someone to talk to?</summary><p>Yes. Every partner gets a dedicated relationship manager for quick, reliable answers for you and your students.</p></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="final">
+      <h2>Ready to grow your business with Zolve?</h2>
+      <p>A partner you can trust, and an application process your students can rely on.</p>
+      <div class="cta"><a data-signup class="btn btn-primary" href="#">Sign up</a><a data-login class="btn btn-outline" href="#">Login</a></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-top">
+      <img src="zolve-logo.png" alt="Zolve" />
+      <a data-signup class="btn btn-primary" href="#">Get Started</a>
+    </div>
+    <div class="f-cols">
+      <div><h4>Products</h4><a href="#">US Checking Account</a><a href="#">Credit Card</a><a href="#">Insurances</a><a href="#">Loans</a><a href="#">Auto Loans</a><a href="#">Education Loans</a></div>
+      <div><h4>Zolve</h4><a href="#">About Us</a><a href="#">Careers</a><a href="#">Partner with us</a></div>
+      <div><h4>Offers</h4><a href="#">Scholarship</a><a href="#">SIM Card</a><a href="#">Visa Assistance</a></div>
+      <div><h4>Resources</h4><a href="#">Blog</a></div>
+      <div>
+        <h4>Contact us</h4>
+        <a href="mailto:hello@zolve.com">hello@zolve.com</a>
+        <p class="lbl">USA Credit card</p>
+        <a href="tel:+18332524525">Customer Care: 1-833-252-4525</a>
+        <a href="tel:+15168530514">Collect/International: +1-516-853-0514</a>
+        <p class="lbl">USA Debit card</p>
+        <a href="tel:+18004707631">Customer Care: 1-800-470-7631</a>
+        <a href="tel:+19736298599">Collect/International: +1-973-629-8599</a>
+        <p class="lbl">Address</p>
+        <p style="margin-top:6px">Zolve Innovations Inc,<br />101 Eisenhower Parkway, Suite 300,<br />Roseland, NJ, 07068</p>
+      </div>
+    </div>
+    <div class="f-legal"><a href="#">Policy Center</a><a href="#">Terms of Use</a><a href="#">Privacy Policy</a><a href="#">Grievance Redressal and CIBIL Consent</a></div>
+    <div class="f-disc">
+      <p>Zolve Innovations Inc is a financial technology company, not a bank or lender. All Zolve banking services are provided by our partner bank, Continental Bank, Salt Lake City, UT — Member FDIC. Deposit accounts are FDIC insured up to $250,000, per deposit account. All cards are issued pursuant to a license from Mastercard. Cards may be used everywhere Mastercard debit or credit cards are accepted. Please check the statement/app/back of your card to know your issuing bank.</p>
+      <p>Zolve Canada Inc is a financial technology company, not a bank or lender. All Zolve credit cards are issued by BRIM Financial Inc, 4101 Yonge Street, Suite 506, Toronto, Ontario, M2P 1N6, Canada, pursuant to a license from Mastercard. Cards may be used everywhere Mastercard credit cards are accepted.</p>
+      <p>Mastercard is a registered trademark, and the circles design is a trademark of Mastercard International Incorporated.</p>
+      <p>++Loans: Zolve is not a loan or lending service provider. We provide a platform to connect consumers with third-party lenders and lending partners. All loan offers and terms are provided directly by those third parties and are subject to their review, approval, and terms.</p>
+      <p>**Insurance: Zolve is not a licensed insurance service provider, agent or broker. All insurance products are offered and underwritten by licensed insurance carriers. NOT A DEPOSIT. NOT FDIC INSURED. NOT INSURED BY ANY FEDERAL GOVERNMENT AGENCY. NOT GUARANTEED BY PARTNER BANKS. MAY GO DOWN IN VALUE.</p>
+      <p>Third Party Website Disclaimer: By clicking certain links on this page, you may be redirected to third-party websites that are not affiliated with or controlled by Zolve. Zolve makes no representations or warranties regarding the content, accuracy, security, or privacy practices of such third-party sites. We recommend that you review the applicable privacy policies and terms of use of any third-party website you visit. Zolve disclaims any responsibility or liability for the actions, omissions, or policies of such third parties.</p>
+    </div>
+    <div class="f-bot">
+      <span>© Copyright 2026 @ Zolve | All rights reserved</span>
+      <div class="social"><a href="#">Facebook</a><a href="#">LinkedIn</a><a href="#">Instagram</a><a href="#">X</a><a href="#">Reddit</a><a href="#">TikTok</a></div>
+    </div>
+  </div>
+</footer>
+<div class="modal" id="signup" role="dialog" aria-modal="true" aria-labelledby="su-title">
+  <div class="dialog">
+    <button class="x" type="button" aria-label="Close" data-close>&times;</button>
+    <form id="su-form" novalidate>
+      <h3 id="su-title">Partner with Zolve</h3>
+      <p class="hint">Tell us a bit about you and our team will get in touch.</p>
+      <div class="fields">
+        <div class="field full"><label for="f-name">What's your name</label><input id="f-name" name="name" autocomplete="name" required /><div class="msg">Please enter your name</div></div>
+        <div class="field"><label for="f-desig">Designation</label><input id="f-desig" name="designation" required /><div class="msg">Please enter your designation</div></div>
+        <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" required /><div class="msg">Enter a valid 10-digit number</div></div>
+        <div class="field full"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required /><div class="msg">Enter a valid email</div></div>
+        <div class="field"><label for="f-brand">Brand Name</label><input id="f-brand" name="brand" required /><div class="msg">Please enter your brand name</div></div>
+        <div class="field"><label for="f-pin">Pincode</label><input id="f-pin" name="pincode" inputmode="numeric" maxlength="6" required /><div class="msg">Enter a valid 6-digit pincode</div></div>
+        <div class="field full"><label for="f-ref">Referral code <small>(optional)</small></label><input id="f-ref" name="referral" /></div>
+      </div>
+      <button class="btn btn-primary" type="submit">Submit</button>
+    </form>
+    <div class="done" id="su-done">
+      <div class="tick">✓</div>
+      <h3>Thank you!</h3>
+      <p>Our team will contact you shortly.</p>
+      <button class="btn btn-primary" type="button" data-close>Close</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var m=document.getElementById('signup'),form=document.getElementById('su-form'),done=document.getElementById('su-done');
+  function open(e){e.preventDefault();form.style.display='';done.style.display='none';m.classList.add('open');document.getElementById('f-name').focus()}
+  function close(){m.classList.remove('open')}
+  document.querySelectorAll('[data-signup]').forEach(function(a){a.addEventListener('click',open)});
+  m.addEventListener('click',function(e){if(e.target===m||e.target.hasAttribute('data-close'))close()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+  var rules={name:function(v){return v.trim().length>1},designation:function(v){return v.trim().length>1},
+    phone:function(v){return /^[6-9]\d{9}$/.test(v.replace(/[\s-]/g,''))},email:function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)},
+    brand:function(v){return v.trim().length>1},pincode:function(v){return /^\d{6}$/.test(v)}};
+  form.addEventListener('submit',function(e){
+    e.preventDefault();var ok=true;
+    Object.keys(rules).forEach(function(k){var i=form.elements[k],f=i.closest('.field'),good=rules[k](i.value);f.classList.toggle('err',!good);if(!good)ok=false});
+    if(!ok)return;
+    // Demo only: nothing is sent anywhere. Wire this to the real signup API later.
+    form.style.display='none';done.style.display='block';form.reset();
+  });
+})();
+</script>
+
+<!-- Login dialog -->
+<div class="modal" id="login" role="dialog" aria-modal="true" aria-labelledby="lg-title">
+  <div class="dialog sm">
+    <button class="x" type="button" aria-label="Close" data-close>&times;</button>
+    <form id="lg-form" novalidate>
+      <h3 id="lg-title">Partner login</h3>
+      <p class="hint">Log in to track your business with Zolve.</p>
+      <div class="fields">
+        <div class="field full"><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="email" /><div class="msg">Enter a valid email</div></div>
+        <div class="field full"><label for="l-pass">Password</label><input id="l-pass" type="password" autocomplete="current-password" /><div class="msg">Enter your password</div></div>
+      </div>
+      <button class="btn btn-primary" type="submit">Login</button>
+      <p class="swap">New to Zolve? <button type="button" class="lnk" data-swap-signup>Sign up</button></p>
+      <p class="demo-hint">Demo: any email and password works. You'll log in as a partner who isn't approved yet.</p>
+    </form>
+  </div>
+</div>
+
+<!-- Logged-in partner portal -->
+<div id="portal">
+  <div class="ptop">
+    <div class="wrap">
+      <div class="brand"><img src="zolve-logo.png" alt="Zolve" /><span>Partner Portal</span></div>
+      <div class="user">
+        <div class="av" id="u-av">P</div>
+        <div><b id="u-name">Partner</b><small><span class="status" id="u-status">Profile incomplete</span></small></div>
+        <button class="btn btn-ghost" type="button" id="logout">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pmain">
+    <!-- Profile completion -->
+    <div id="profile">
+      <div class="banner">
+        <div class="bi2">!</div>
+        <div>
+          <h1>Complete your profile</h1>
+          <p>Your account isn't active yet. Fill in your business details and submit them. Once Zolve verifies them, you'll get your partner code.</p>
+        </div>
+      </div>
+
+      <div class="stepper" id="stepper">
+        <button type="button" data-step="0" class="on">1. Business details</button>
+        <button type="button" data-step="1">2. Business potential</button>
+        <button type="button" data-step="2">3. Documents</button>
+      </div>
+
+      <form class="pcard" id="pf" novalidate>
+        <!-- STEP 1 -->
+        <div data-pane="0">
+          <h3 class="sec">Business</h3>
+          <div class="fields">
+            <div class="field full"><label>Legal business name *</label><input name="legalBusinessName" /><div class="msg">Required</div></div>
+            <div class="field"><label>Partner country *</label><select name="partnerCountry"><option value="">Select partner country</option><option>Afghanistan</option><option>Albania</option><option>Algeria</option><option>American Samoa</option><option>Andorra</option><option>Angola</option><option>Anguilla</option><option>Antarctica</option><option>Antigua and Barbuda</option><option>Argentina</option><option>Armenia</option><option>Aruba</option><option>Australia</option><option>Austria</option><option>Azerbaijan</option><option>Bahamas</option><option>Bahrain</option><option>Bangladesh</option><option>Barbados</option><option>Belarus</option><option>Belgium</option><option>Belize</option><option>Benin</option><option>Bermuda</option><option>Bhutan</option><option>Bolivia, Plurinational State of</option><option>Bonaire, Sint Eustatius and Saba</option><option>Bosnia and Herzegovina</option><option>Botswana</option><option>Bouvet Island</option><option>Brazil</option><option>British Indian Ocean Territory</option><option>Brunei Darussalam</option><option>Bulgaria</option><option>Burkina Faso</option><option>Burundi</option><option>Cabo Verde</option><option>Cambodia</option><option>Cameroon</option><option>Canada</option><option>Cayman Islands</option><option>Central African Republic</option><option>Chad</option><option>Chile</option><option>China</option><option>Christmas Island</option><option>Cocos (Keeling) Islands</option><option>Colombia</option><option>Comoros</option><option>Congo</option><option>Congo, The Democratic Republic of the</option><option>Cook Islands</option><option>Costa Rica</option><option>Croatia</option><option>Cuba</option><option>Curaçao</option><option>Cyprus</option><option>Czechia</option><option>Denmark</option><option>Djibouti</option><option>Dominica</option><option>Dominican Republic</option><option>Ecuador</option><option>Egypt</option><option>El Salvador</option><option>Equatorial Guinea</option><option>Eritrea</option><option>Estonia</option><option>Eswatini</option><option>Ethiopia</option><option>Falkland Islands (Malvinas)</option><option>Faroe Islands</option><option>Fiji</option><option>Finland</option><option>France</option><option>French Guiana</option><option>French Polynesia</option><option>French Southern Territories</option><option>Gabon</option><option>Gambia</option><option>Georgia</option><option>Germany</option><option>Ghana</option><option>Gibraltar</option><option>Greece</option><option>Greenland</option><option>Grenada</option><option>Guadeloupe</option><option>Guam</option><option>Guatemala</option><option>Guernsey</option><option>Guinea</option><option>Guinea-Bissau</option><option>Guyana</option><option>Haiti</option><option>Heard Island and McDonald Islands</option><option>Holy See (Vatican City State)</option><option>Honduras</option><option>Hong Kong</option><option>Hungary</option><option>Iceland</option><option>India</option><option>Indonesia</option><option>Iran, Islamic Republic of</option><option>Iraq</option><option>Ireland</option><option>Isle of Man</option><option>Israel</option><option>Italy</option><option>Jamaica</option><option>Japan</option><option>Jersey</option><option>Jordan</option><option>Kazakhstan</option><option>Kenya</option><option>Kiribati</option><option>Korea, Republic of</option><option>Kuwait</option><option>Kyrgyzstan</option><option>Latvia</option><option>Lebanon</option><option>Lesotho</option><option>Liberia</option><option>Libya</option><option>Liechtenstein</option><option>Lithuania</option><option>Luxembourg</option><option>Macao</option><option>Madagascar</option><option>Malawi</option><option>Malaysia</option><option>Maldives</option><option>Mali</option><option>Malta</option><option>Marshall Islands</option><option>Martinique</option><option>Mauritania</option><option>Mauritius</option><option>Mayotte</option><option>Mexico</option><option>Micronesia, Federated States of</option><option>Moldova, Republic of</option><option>Monaco</option><option>Mongolia</option><option>Montenegro</option><option>Montserrat</option><option>Morocco</option><option>Mozambique</option><option>Myanmar</option><option>Namibia</option><option>Nauru</option><option>Nepal</option><option>Netherlands</option><option>New Caledonia</option><option>New Zealand</option><option>Nicaragua</option><option>Niger</option><option>Nigeria</option><option>Niue</option><option>Norfolk Island</option><option>North Macedonia</option><option>Northern Mariana Islands</option><option>Norway</option><option>Oman</option><option>Pakistan</option><option>Palau</option><option>Palestine, State of</option><option>Panama</option><option>Papua New Guinea</option><option>Paraguay</option><option>Peru</option><option>Philippines</option><option>Pitcairn</option><option>Poland</option><option>Portugal</option><option>Puerto Rico</option><option>Qatar</option><option>Romania</option><option>Russian Federation</option><option>Rwanda</option><option>Réunion</option><option>Saint Barthélemy</option><option>Saint Helena, Ascension and Tristan da Cunha</option><option>Saint Kitts and Nevis</option><option>Saint Lucia</option><option>Saint Martin (French part)</option><option>Saint Pierre and Miquelon</option><option>Saint Vincent and the Grenadines</option><option>Samoa</option><option>San Marino</option><option>Sao Tome and Principe</option><option>Saudi Arabia</option><option>Senegal</option><option>Serbia</option><option>Seychelles</option><option>Sierra Leone</option><option>Singapore</option><option>Sint Maarten (Dutch part)</option><option>Slovakia</option><option>Slovenia</option><option>Solomon Islands</option><option>Somalia</option><option>South Africa</option><option>South Georgia and the South Sandwich Islands</option><option>South Sudan</option><option>Spain</option><option>Sri Lanka</option><option>Sudan</option><option>Suriname</option><option>Svalbard and Jan Mayen</option><option>Sweden</option><option>Switzerland</option><option>Syrian Arab Republic</option><option>Taiwan, Province of China</option><option>Tajikistan</option><option>Tanzania, United Republic of</option><option>Thailand</option><option>Timor-Leste</option><option>Togo</option><option>Tokelau</option><option>Tonga</option><option>Trinidad and Tobago</option><option>Tunisia</option><option>Turkmenistan</option><option>Turks and Caicos Islands</option><option>Tuvalu</option><option>Türkiye</option><option>Uganda</option><option>Ukraine</option><option>United Arab Emirates</option><option>United Kingdom</option><option>United States</option><option>United States Minor Outlying Islands</option><option>Uruguay</option><option>Uzbekistan</option><option>Vanuatu</option><option>Venezuela, Bolivarian Republic of</option><option>Viet Nam</option><option>Virgin Islands, British</option><option>Virgin Islands, U.S.</option><option>Wallis and Futuna</option><option>Western Sahara</option><option>Yemen</option><option>Zambia</option><option>Zimbabwe</option><option>Åland Islands</option></select><div class="msg">Required</div></div>
+            <div class="field"><label>User type</label><select name="partnerUserType"><option value="">Select user type</option><option>Student</option><option>Working Professional</option><option>Dependant</option><option>Traveler</option><option>Company</option><option>All</option><option>Others</option></select></div>
+            <div class="field"><label>Partner type *</label><select name="partnerType"><option value="">Select partner type</option><option>Education Loan</option><option>eSIM</option><option>Accommodation</option><option>Insurance</option><option>Bank Account</option><option>Credit Card</option></select><div class="msg">Required</div></div>
+            <div class="field"><label>Partner scale *</label><select name="partnerScale"><option value="">Select partner scale</option><option>Single Branch</option><option>Multi Branch</option><option>Franchise</option></select><div class="msg">Required</div></div>
+            <div class="field full hide" id="officeWrap"><label>Office type *</label><select name="officeType"><option value="">Select office type</option><option>Head Office</option><option>Branch</option></select><div class="msg">Required</div></div>
+            <div class="field"><label>PAN number *</label><input name="panNumber" maxlength="10" style="text-transform:uppercase" /><div class="msg">Enter a valid PAN (e.g. ABCDE1234F)</div></div>
+            <div class="field"><label>CIN <small>(optional)</small></label><input name="cin" /></div>
+            <div class="field full"><label>GST number <small>(optional)</small></label><input name="gstNumber" /></div>
+          </div>
+
+          <h3 class="sec">Bank details</h3>
+          <div class="fields">
+            <div class="field"><label>Account owner name</label><input name="accountOwnerName" /></div>
+            <div class="field"><label>Bank name</label><input name="bankName" /></div>
+            <div class="field"><label>Account number</label><input name="accountNumber" inputmode="numeric" /></div>
+            <div class="field"><label>IFSC code</label><input name="ifscCode" style="text-transform:uppercase" /></div>
+            <div class="field full"><label>Account type</label><select name="accountType"><option value="">Select account type</option><option>Savings</option><option>Current</option></select></div>
+          </div>
+
+          <h3 class="sec">Owner</h3>
+          <div class="fields">
+            <div class="field full"><label>Owner name *</label><input name="ownerName" /><div class="msg">Required</div></div>
+            <div class="field"><label>Owner email *</label><input name="ownerEmail" type="email" /><div class="msg">Enter a valid email</div></div>
+            <div class="field"><label>Owner phone *</label><input name="ownerPhone" type="tel" inputmode="numeric" /><div class="msg">Enter a valid phone number</div></div>
+          </div>
+
+          <h3 class="sec">Contact person</h3>
+          <label class="check"><input type="checkbox" id="contactSame" checked /> Same as owner</label>
+          <div id="contactsBox" class="hide">
+            <div id="contactList"></div>
+            <button type="button" class="btn-sm" id="addContact">+ Add contact</button>
+          </div>
+
+          <h3 class="sec">Registered address</h3>
+          <div class="fields">
+            <div class="field full"><label>Address line 1 *</label><input name="reg_line1" /><div class="msg">Required</div></div>
+            <div class="field full"><label>Address line 2</label><input name="reg_line2" /></div>
+            <div class="field"><label>City *</label><input name="reg_city" /><div class="msg">Required</div></div>
+            <div class="field"><label>State *</label><input name="reg_state" /><div class="msg">Required</div></div>
+            <div class="field"><label>Pincode *</label><input name="reg_pincode" inputmode="numeric" maxlength="10" /><div class="msg">Digits only</div></div>
+            <div class="field"><label>Country *</label><input name="reg_country" value="India" /><div class="msg">Required</div></div>
+          </div>
+
+          <h3 class="sec">Branch address</h3>
+          <label class="check"><input type="checkbox" id="opSame" checked /> Same as registered address</label>
+          <div class="fields hide" id="opBox">
+            <div class="field full"><label>Address line 1 *</label><input name="op_line1" /><div class="msg">Required</div></div>
+            <div class="field full"><label>Address line 2</label><input name="op_line2" /></div>
+            <div class="field"><label>City *</label><input name="op_city" /><div class="msg">Required</div></div>
+            <div class="field"><label>State *</label><input name="op_state" /><div class="msg">Required</div></div>
+            <div class="field"><label>Pincode *</label><input name="op_pincode" inputmode="numeric" maxlength="10" /><div class="msg">Digits only</div></div>
+            <div class="field"><label>Country *</label><input name="op_country" /><div class="msg">Required</div></div>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div data-pane="1" class="hide">
+          <h3 class="sec">Country-wise business potential</h3>
+          <p class="note">Add each destination country and the estimated number of students per year you can send.</p>
+          <div id="potList"></div>
+          <button type="button" class="btn-sm" id="addCountry">+ Add country</button>
+        </div>
+
+        <!-- STEP 3 -->
+        <div data-pane="2" class="hide">
+          <h3 class="sec">Documents</h3>
+          <p class="note">Upload clear copies. You can sign the partner agreement after verification.</p>
+          <div class="doc" data-doc="PAN"><div><b>PAN Card <i>*</i></b><small>No file chosen</small></div><label class="up">Upload<input type="file" /></label></div>
+          <div class="doc" data-doc="Agreement"><div><b>Signed Partner Agreement</b><small>No file chosen</small></div><label class="up">Upload<input type="file" /></label></div>
+          <div class="doc" data-doc="GST"><div><b>GST Certificate</b><small>No file chosen</small></div><label class="up">Upload<input type="file" /></label></div>
+          <div class="doc" data-doc="CIN"><div><b>CIN Certificate</b><small>No file chosen</small></div><label class="up">Upload<input type="file" /></label></div>
+          <div class="doc" data-doc="Other"><div><b>Other Document</b><small>No file chosen</small></div><label class="up">Upload<input type="file" /></label></div>
+        </div>
+
+        <div class="formerr" id="formerr"></div>
+        <div class="pnav">
+          <button type="button" class="btn ghost" id="prev">Back</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-primary" id="next">Next</button>
+          <button type="submit" class="btn btn-primary hide" id="submitProfile">Submit for verification</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- After submit -->
+    <div class="submitted" id="submitted">
+      <div class="tick">✓</div>
+      <h2>Thank you for submitting your profile</h2>
+      <p class="msg">We will verify the details and create your code shortly.</p>
+      <div class="track">
+        <div class="tk ok"><div class="d">✓</div><b>Profile submitted</b><small>We've received your details</small></div>
+        <div class="tk now"><div class="d">2</div><b>Verification</b><small>Zolve team is reviewing</small></div>
+        <div class="tk"><div class="d">3</div><b>Partner code created</b><small>You can start adding leads</small></div>
+      </div>
+      <button class="btn btn-ghost" type="button" id="logout2">Logout</button>
+      <button class="resetlink" type="button" id="resetDemo">Reset demo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+  var KEY='zolve_demo_profile', LOGIN='zolve_demo_login'; // KEY: 'submitted' once profile is sent
+  var login=$('#login'), lgForm=$('#lg-form'), pf=$('#pf');
+  var step=0, contacts=[], pots=[], docs={}, SUGG=['USA','UK','Canada','Australia','Germany','Others'];
+
+  /* ---------- login modal ---------- */
+  function openLogin(e){ if(e)e.preventDefault(); $('#signup').classList.remove('open'); login.classList.add('open'); $('#l-email').focus(); }
+  $$('[data-login]').forEach(function(a){a.addEventListener('click',openLogin)});
+  login.addEventListener('click',function(e){ if(e.target===login||e.target.hasAttribute('data-close')) login.classList.remove('open'); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') login.classList.remove('open'); });
+  $('[data-swap-signup]').addEventListener('click',function(){ login.classList.remove('open'); $('#signup').classList.add('open'); });
+  lgForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    var em=$('#l-email'), pw=$('#l-pass');
+    var okE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value), okP=pw.value.length>0;
+    em.closest('.field').classList.toggle('err',!okE); pw.closest('.field').classList.toggle('err',!okP);
+    if(!okE||!okP) return;
+    sessionStorage.setItem('zolve_demo_email',em.value);
+    // Demo only: no real authentication. Every login is a partner who is not approved yet.
+    sessionStorage.setItem(LOGIN,'1');
+    lgForm.reset(); login.classList.remove('open'); render(true);
+  });
+
+  /* ---------- portal state ---------- */
+  function render(fresh){
+    var li=sessionStorage.getItem(LOGIN);
+    document.body.classList.toggle('in-portal',!!li);
+    if(!li) return;
+    var email=sessionStorage.getItem('zolve_demo_email')||'partner@example.com';
+    var nm=email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase()});
+    $('#u-name').textContent=nm; $('#u-av').textContent=nm.charAt(0)||'P';
+    var sub=sessionStorage.getItem(KEY)==='submitted';
+    $('#profile').style.display=sub?'none':'block';
+    $('#submitted').style.display=sub?'block':'none';
+    var s=$('#u-status'); s.textContent=sub?'Under verification':'Profile incomplete'; s.classList.toggle('ver',sub);
+    if(!sub && fresh){ if(!pf.ownerEmail.value) pf.ownerEmail.value=email; go(0); }
+    window.scrollTo(0,0);
+  }
+  function logout(){ sessionStorage.removeItem(LOGIN); document.body.classList.remove('in-portal'); window.scrollTo(0,0); }
+  $('#logout').addEventListener('click',logout); $('#logout2').addEventListener('click',logout);
+  $('#resetDemo').addEventListener('click',function(){ sessionStorage.clear(); pf.reset(); $('#officeWrap').classList.add('hide'); $('#contactsBox').classList.add('hide'); $('#opBox').classList.add('hide'); go(0); contacts=[]; pots=[]; docs={}; drawContacts(); drawPots(); $$('.doc small').forEach(function(s){s.textContent='No file chosen'}); document.body.classList.remove('in-portal'); window.scrollTo(0,0); });
+
+  /* ---------- stepper ---------- */
+  function go(n){
+    step=n;
+    $$('[data-pane]').forEach(function(p){ p.classList.toggle('hide',+p.getAttribute('data-pane')!==n); });
+    $$('#stepper button').forEach(function(b){ b.classList.toggle('on',+b.getAttribute('data-step')===n); });
+    $('#prev').style.visibility=n===0?'hidden':'visible';
+    $('#next').classList.toggle('hide',n===2); $('#submitProfile').classList.toggle('hide',n!==2);
+    $('#formerr').style.display='none'; window.scrollTo(0,0);
+  }
+  $$('#stepper button').forEach(function(b){ b.addEventListener('click',function(){ go(+b.getAttribute('data-step')); }); });
+  $('#prev').addEventListener('click',function(){ go(step-1); });
+  $('#next').addEventListener('click',function(){ if(validate(step)) go(step+1); });
+
+  /* ---------- dynamic bits ---------- */
+  pf.partnerScale.addEventListener('change',function(){ var m=pf.partnerScale.value==='Multi Branch'||pf.partnerScale.value==='Franchise'; $('#officeWrap').classList.toggle('hide',!m); if(!m) pf.officeType.value=''; });
+  $('#opSame').addEventListener('change',function(){ $('#opBox').classList.toggle('hide',this.checked); });
+  $('#contactSame').addEventListener('change',function(){ $('#contactsBox').classList.toggle('hide',this.checked); if(!this.checked && !contacts.length) addContact(); });
+
+  function field(label,key,i,val,type){ return '<div class="field"><label>'+label+'</label><input data-k="'+key+'" data-i="'+i+'" type="'+(type||'text')+'" value="'+(val||'').replace(/"/g,'&quot;')+'" /><div class="msg">Required</div></div>'; }
+  function drawContacts(){
+    $('#contactList').innerHTML=contacts.map(function(c,i){
+      return '<div class="fields" style="border-top:1px solid #F3F4F6;padding-top:12px">'+field('Contact name *','name',i,c.name)+field('Designation *','designation',i,c.designation)+field('Contact email *','email',i,c.email,'email')+field('Contact phone *','phone',i,c.phone,'tel')+
+        (contacts.length>1?'<div class="full"><button type="button" class="lnk" data-rmc="'+i+'">Remove contact</button></div>':'')+'</div>';
+    }).join('');
+  }
+  function addContact(){ contacts.push({name:'',designation:'',email:'',phone:''}); drawContacts(); }
+  $('#addContact').addEventListener('click',addContact);
+  $('#contactList').addEventListener('input',function(e){ var k=e.target.getAttribute('data-k'); if(k) contacts[+e.target.getAttribute('data-i')][k]=e.target.value; });
+  $('#contactList').addEventListener('click',function(e){ var r=e.target.getAttribute('data-rmc'); if(r!==null){ contacts.splice(+r,1); drawContacts(); } });
+
+  function drawPots(){
+    $('#potList').innerHTML=pots.map(function(p,i){
+      var taken=pots.filter(function(_,j){return j!==i}).map(function(x){return x.country});
+      var opts='<option value="">Select country</option>'+SUGG.map(function(c){return '<option'+(taken.indexOf(c)>-1?' disabled':'')+(p.country===c?' selected':'')+'>'+c+'</option>'}).join('');
+      return '<div class="crow"><div class="field"><label>Country</label><select data-pk="country" data-pi="'+i+'">'+opts+'</select></div><div class="field"><label>Students / year</label><input type="number" min="0" data-pk="n" data-pi="'+i+'" value="'+(p.n||'')+'" placeholder="0" /></div><button type="button" class="rm2" data-rmp="'+i+'" aria-label="Remove">&times;</button></div>';
+    }).join('');
+  }
+  $('#addCountry').addEventListener('click',function(){ pots.push({country:'',n:0}); drawPots(); });
+  $('#potList').addEventListener('change',function(e){ var k=e.target.getAttribute('data-pk'); if(k){ pots[+e.target.getAttribute('data-pi')][k]=e.target.value; if(k==='country') drawPots(); } });
+  $('#potList').addEventListener('input',function(e){ if(e.target.getAttribute('data-pk')==='n') pots[+e.target.getAttribute('data-pi')].n=e.target.value; });
+  $('#potList').addEventListener('click',function(e){ var r=e.target.getAttribute('data-rmp'); if(r!==null){ pots.splice(+r,1); drawPots(); } });
+
+  $$('.doc input[type=file]').forEach(function(inp){ inp.addEventListener('change',function(){ var d=inp.closest('.doc'); d.querySelector('small').textContent=inp.files[0]?inp.files[0].name:'No file chosen'; d.classList.remove('err'); docs[d.getAttribute('data-doc')]=!!inp.files[0]; }); });
+
+  /* ---------- validation ---------- */
+  var T=function(v){return (v||'').trim().length>0};
+  var emailOk=function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)};
+  var phoneOk=function(v){var d=(v||'').replace(/\D/g,'');return d.length>=7&&d.length<=15};
+  function mark(el,ok){ var f=el.closest('.field'); if(f) f.classList.toggle('err',!ok); return ok; }
+  function validate(n,quiet){
+    var ok=true, f=pf.elements, bad=[];
+    function chk(el,good){ var g=mark(el,good); if(!g) ok=false; return g; }
+    if(n===0){
+      ['legalBusinessName','partnerCountry','partnerType','partnerScale','ownerName','reg_line1','reg_city','reg_state','reg_country'].forEach(function(k){ chk(f[k],T(f[k].value)); });
+      if(pf.partnerScale.value==='Multi Branch'||pf.partnerScale.value==='Franchise') chk(f.officeType,T(f.officeType.value));
+      f.panNumber.value=f.panNumber.value.toUpperCase();
+      chk(f.panNumber,/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(f.panNumber.value));
+      chk(f.ownerEmail,emailOk(f.ownerEmail.value)); chk(f.ownerPhone,phoneOk(f.ownerPhone.value));
+      chk(f.reg_pincode,/^\d+$/.test(f.reg_pincode.value));
+      if(!$('#contactSame').checked){
+        $$('#contactList .field').forEach(function(fl){ var inp=fl.querySelector('input'),k=inp.getAttribute('data-k'),v=inp.value; var good=k==='email'?emailOk(v):k==='phone'?phoneOk(v):T(v); fl.classList.toggle('err',!good); if(!good) ok=false; });
+      }
+      if(!$('#opSame').checked){
+        ['op_line1','op_city','op_state','op_country'].forEach(function(k){ chk(f[k],T(f[k].value)); });
+        chk(f.op_pincode,/^\d+$/.test(f.op_pincode.value));
+      }
+    }
+    if(n===2){ var d=$('[data-doc=PAN]'); var has=!!docs.PAN; d.classList.toggle('err',!has); if(!has) ok=false; }
+    var b=$('#stepper [data-step="'+n+'"]'); b.classList.toggle('bad',!ok);
+    var e=$('#formerr');
+    if(!ok&&!quiet){ e.textContent='Please fix the highlighted fields to continue.'; e.style.display='block'; var first=$('.field.err, .doc.err',pf); if(first) first.scrollIntoView({block:'center',behavior:'smooth'}); } else e.style.display='none';
+    return ok;
+  }
+  pf.addEventListener('input',function(e){ var f=e.target.closest('.field'); if(f) f.classList.remove('err'); });
+
+  pf.addEventListener('submit',function(e){
+    e.preventDefault();
+    var bad=-1; [0,1,2].forEach(function(n){ if(!validate(n,true) && bad<0) bad=n; });
+    if(bad>-1){ go(bad); validate(bad); return; }
+    // Demo only: nothing is sent anywhere. Wire this to the partner onboarding API.
+    sessionStorage.setItem(KEY,'submitted'); render();
+  });
+
+  drawContacts(); drawPots(); go(0); render();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lead products – design mock</title>
+<style>
+  :root{
+    --bg:#F5F7FA; --card:#fff; --ink:#111827; --ink-2:#6B7280; --ink-3:#9CA3AF;
+    --line:#E5E7EB; --line-2:#F0F2F5;
+    --blue:#2563EB; --blue-tint:#EFF4FF;
+    --green:#059669; --red:#DC2626; --violet:#7C3AED;
+    --r:14px; --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+  svg{display:block}
+  .page{max-width:1080px;margin:0 auto;padding:28px 24px 64px}
+
+  .tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
+  .tabs span{padding:12px 0;font-size:14px;color:var(--ink-2);white-space:nowrap}
+  .tabs .on{color:var(--blue);font-weight:600;box-shadow:inset 0 -2px 0 var(--blue)}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .stat{text-align:left;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;transition:.15s}
+  .stat:hover{border-color:var(--ink-3)}
+  .stat.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+  .stat b{display:block;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+  .stat span{display:block;font-size:13px;color:var(--ink-2);margin-top:6px}
+  .stat.s-prog b{color:var(--blue)}.stat.s-sold b{color:var(--green)}.stat.s-lost b{color:var(--red)}
+
+  .list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .card{display:grid;grid-template-columns:1fr auto 20px;gap:8px 24px;align-items:center;width:100%;text-align:left;padding:18px 22px;border-bottom:1px solid var(--line-2);transition:background .15s,opacity .25s,transform .25s}
+  .card:last-child{border-bottom:0}
+  .card:hover{background:#FAFBFD}
+  .card:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+  .card.enter{opacity:0;transform:translateY(-6px)}
+  .name{font-size:15px;font-weight:600}
+  .amt{font-size:15px;font-weight:600;text-align:right}
+  .amt.none{color:var(--ink-3);font-weight:400}
+  .lenders{grid-column:1;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .ln{display:inline-flex;align-items:center;gap:8px;font-size:13px;padding:5px 12px 5px 10px;border:1px solid var(--line);border-radius:999px;background:#fff}
+  .ln i{width:8px;height:8px;border-radius:50%;flex:none}
+  .ln b{font-weight:600}
+  .ln span{color:var(--ink-2)}
+  .ln.lost b,.ln.lost span{color:var(--ink-3)}
+  .c-prog{background:var(--blue)}.c-sold{background:var(--green)}.c-new{background:var(--violet)}.c-idle{background:#CBD1DA}.c-lost{background:var(--red)}
+  .meta{grid-column:1;display:flex;align-items:center;gap:10px;margin-top:6px;font-size:13px;color:var(--ink-2)}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}
+  .pill i{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .p-prog{background:var(--blue-tint);color:var(--blue)}.p-sold{background:#E8F7F0;color:var(--green)}.p-new{background:#F2ECFE;color:var(--violet)}.p-idle{background:#F3F4F6;color:var(--ink-2)}.p-lost{background:#FEECEC;color:var(--red)}
+  .none-l{font-size:13px;color:var(--ink-3);margin-top:10px;grid-column:1}
+  .left{display:contents}
+  .chev{grid-row:1/3;grid-column:3;width:18px;height:18px;stroke:var(--ink-3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:.15s}
+  .card:hover .chev{transform:translateX(3px);stroke:var(--ink)}
+  .noresult{padding:40px;text-align:center;font-size:14px;color:var(--ink-2)}
+
+  .addwrap{margin-top:14px}
+  .addbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border:1px dashed #CBD1DA;border-radius:var(--r);font-size:14px;font-weight:600;color:var(--ink-2);transition:.15s}
+  .addbtn:hover,.addbtn.open{border-style:solid;border-color:var(--blue);color:var(--blue);background:var(--blue-tint)}
+  .picks{display:none;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .picks.open{display:flex}
+  .picks button{font-size:13px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;transition:.15s}
+  .picks button:hover{border-color:var(--blue);color:var(--blue)}
+  .picks .empty{font-size:13px;color:var(--ink-3)}
+
+  @media(max-width:700px){ .stats{grid-template-columns:repeat(2,1fr)} }
+
+  /* ---------- loan page ---------- */
+  #loan{display:none}
+  .lhead{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;margin-bottom:14px;flex-wrap:wrap}
+  .lhead .l{display:flex;align-items:center;gap:16px}
+  .backbtn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:8px 14px;border-radius:10px;background:var(--bg)}
+  .backbtn:hover{background:#ECEFF4}
+  .lt b{font-size:15px;font-weight:700}.lt span{font-size:12px;color:var(--ink-2);display:block;margin-top:3px}
+  .stagesel{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);background:var(--bg);border-radius:10px;padding:5px 6px 5px 12px}
+  .stagesel select{font:600 13px var(--font);border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}
+  .ltabs{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:5px;margin-bottom:14px;overflow-x:auto}
+  .ltabs span{font-size:13px;font-weight:600;padding:8px 16px;border-radius:9px;color:var(--ink-2);white-space:nowrap}
+  .ltabs .on{background:var(--blue);color:#fff}
+  .lstats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  .ls{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 20px}
+  .ls small{display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+  .ls b{display:block;font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+  .ls .tr{height:5px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}
+  .ls .tr i{display:block;height:100%;background:var(--green);border-radius:3px;transition:width .3s}
+  .lc{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px}
+  .lc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px;flex-wrap:wrap}
+  .lname{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700}
+  .lp{display:inline-flex;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid}
+  .ls-doc{background:#F1F5F9;color:#475569;border-color:#E2E8F0}.ls-log{background:#F5F0FF;color:#7C3AED;border-color:#E4D7FD}.ls-san{background:var(--blue-tint);color:var(--blue);border-color:#D3E1FD}.ls-pf{background:#FEF6E7;color:#B45309;border-color:#FBE3B6}.ls-dis{background:#E8F7F0;color:var(--green);border-color:#BFE8D4}.ls-pend{background:#FEF6E7;color:#B45309;border-color:#FBE3B6}.ls-sch{background:var(--blue-tint);color:var(--blue);border-color:#D3E1FD}
+  .rm{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--ink-2);flex-wrap:wrap}
+  .rm b{color:var(--ink);font-weight:600}.rm .ph{font-family:ui-monospace,Menlo,monospace}
+  .rm .ed{padding:4px;border-radius:6px;color:var(--ink-3)}.rm .ed:hover{background:var(--grey);color:var(--ink)}
+  .rm .addrm{color:var(--blue);font-weight:600}.rm .addrm:hover{text-decoration:underline}
+  .rm input{font:13px var(--font);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+  .lact{display:flex;align-items:center;gap:6px}
+  .lbtn{font-size:12px;font-weight:600;padding:8px 14px;border-radius:9px;border:1px solid #D1D5DB;background:#fff;transition:.15s;white-space:nowrap}
+  .lbtn:hover{border-color:var(--blue);color:var(--blue)}
+  .lbtn.dark{background:var(--ink);border-color:var(--ink);color:#fff}.lbtn.dark:hover{background:#000;color:#fff}
+  .more{position:relative}
+  .more>button{padding:7px;border-radius:8px;color:var(--ink-2)}.more>button:hover{background:var(--bg);color:var(--ink)}
+  .mm{position:absolute;right:0;top:calc(100% + 4px);width:190px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(17,24,39,.12);padding:5px;display:none;z-index:20}
+  .mm.open{display:block}
+  .mm button{display:block;width:100%;text-align:left;font-size:12px;font-weight:500;padding:8px 10px;border-radius:7px}
+  .mm button:hover{background:var(--bg)}.mm .dg{color:var(--red)}.mm .dg:hover{background:var(--red-tint)}
+  .trw{border-top:1px solid var(--line-2);padding:14px 18px 16px}
+  .trw h6{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:8px}
+  .trl{background:#FAFBFD;border:1px solid var(--line-2);border-radius:10px;padding:0 14px}
+  .tr1{display:grid;grid-template-columns:48px 110px 150px 1fr;gap:12px;align-items:center;padding:10px 0;font-size:13px;border-bottom:1px solid var(--line-2)}
+  .tr1:last-child{border-bottom:0}
+  .tr1 b{font-weight:700}.tr1 .am{font-family:ui-monospace,Menlo,monospace;font-weight:700}.tr1 .dt{color:var(--ink-2);font-size:12px}
+  .addt{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:9px;border:1px dashed #CBD1DA;border-radius:9px;font-size:12px;font-weight:600;color:var(--ink-2);transition:.15s}
+  .addt:hover{border-color:var(--blue);color:var(--blue)}
+  .tform{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;background:var(--blue-tint);border:1px solid #D3E1FD;border-radius:10px;padding:10px 12px;font-size:13px}
+  .tform input{font:13px var(--font);width:150px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff}
+  .tform .rmn{color:var(--ink-2);font-size:12px}
+  .closed{background:#FAFBFD;border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px}
+  .closed>button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 18px;font-size:13px;font-weight:600;color:var(--ink-2)}
+  .closed .cr{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border-top:1px solid var(--line-2)}
+  .closed .cr span{font-weight:600;color:var(--ink-2)}
+  .addl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border:1px dashed #CBD1DA;border-radius:var(--r);font-size:14px;font-weight:600;color:var(--ink-2);transition:.15s}
+  .addl:hover,.addl.open{border-style:solid;border-color:var(--blue);color:var(--blue);background:var(--blue-tint)}
+  .lpicks{display:none;flex-wrap:wrap;gap:8px;margin-top:12px}.lpicks.open{display:flex}
+  .lpicks button{font-size:13px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff}
+  .lpicks button:hover{border-color:var(--blue);color:var(--blue)}
+  .lrow{display:flex;align-items:center;gap:20px;flex-wrap:wrap;min-width:0}
+  .lrow .rm{margin-top:0}
+  .lc .top{align-items:center}
+  .actst{font-size:12px;padding:7px 12px}
+  .actbtn{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:8px 14px;border-radius:9px;background:var(--ink);color:#fff}
+  .actbtn:hover{background:#000}
+  .more .mm{width:190px}
+  .lpicks .reop small{color:var(--ink-3);font-size:11px;margin-left:4px}
+  .oth{display:inline-flex;gap:6px}
+  .oth input{font:13px var(--font);border:1px solid var(--line);border-radius:999px;padding:8px 14px;width:190px}
+  .llogo{width:24px;height:24px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid var(--line-2);padding:2px;flex:none}
+  .llogo.mono{display:inline-grid;place-items:center;padding:0;background:var(--bg);color:var(--ink-2);font-size:9px;font-weight:700;letter-spacing:.02em}
+  .lpicks .chipl{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px}
+  .lpicks .chipl .llogo{width:20px;height:20px}
+  .cn{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink-2)}
+  .pillw{position:relative;display:inline-block}
+  .pillbtn{display:inline-flex;align-items:center;gap:5px;cursor:pointer;transition:.15s}
+  .pillbtn:hover{filter:brightness(.96);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .mm.left{left:0;right:auto;width:170px}
+  .ltoast{position:fixed;left:50%;top:20px;transform:translate(-50%,-12px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;font-weight:500;padding:11px 18px;border-radius:12px;box-shadow:0 12px 32px rgba(17,24,39,.25);transition:.2s;z-index:70;max-width:90vw}
+  .ltoast.show{opacity:1;transform:translate(-50%,0)}
+  .dirty{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:14px;padding:10px 16px;box-shadow:0 12px 32px rgba(17,24,39,.15);font-size:13px;font-weight:600;color:#92400E;transition:.2s;z-index:60}
+  .dirty.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .dirty .dot{width:8px;height:8px;border-radius:50%;background:#F59E0B}
+  .dirty u{cursor:pointer;color:var(--ink-2);font-weight:500}
+  .dirty .save{background:var(--blue);color:#fff;border-radius:9px;padding:8px 14px;font-size:13px}
+  @media(max-width:860px){.lstats{grid-template-columns:repeat(2,1fr)}.tr1{grid-template-columns:40px 90px 1fr}.tr1 .dt{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="page" id="prodView">
+  <nav class="tabs">
+    <span class="on">Products</span><span>Study Plan</span><span>Academic</span><span>Financial</span><span>Documents</span><span>Activity</span><span>Notes</span>
+  </nav>
+
+  <div class="stats" id="stats"></div>
+  <div class="list" id="list"></div>
+
+  <div class="addwrap">
+    <button class="addbtn" id="addBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Add product
+    </button>
+    <div class="picks" id="picks"></div>
+  </div>
+</div>
+
+<div class="page" id="loan">
+  <div class="lhead">
+    <div class="l">
+      <button class="backbtn" id="lBack">← Back to lead</button>
+      <div class="lt"><b>LN-L000123 · Education Loan</b><span>Student: Aarav Sharma · Columbia University, NYC · M.S. in Computer Science</span></div>
+    </div>
+    <div class="stagesel">Stage <select id="lStage"><option>Documents</option><option>Lender Applied</option><option selected>Partially Disbursed</option><option>Fully Disbursed</option></select></div>
+  </div>
+  <div class="ltabs"><span class="on">Lenders &amp; Disbursement</span><span>Application Details</span><span>Lender Notes (3)</span><span>Documents &amp; KYC (7/8)</span><span>Co-Applicant &amp; University Expenses</span></div>
+  <div class="lstats" id="lStats"></div>
+  <div id="lList"></div>
+  <div id="lClosed"></div>
+  <div id="lAdd"></div>
+</div>
+<div class="ltoast" id="ltoast" role="status"></div>
+<div class="dirty" id="dirty"><span class="dot"></span>Unsaved loan edits<u id="dDiscard">Discard</u><button class="save" id="dSave">Save loan changes</button></div>
+
+<script>
+(function(){
+  var ST=['Doc Pending','Logged In','Sanctioned','PF Paid','Disbursed'];
+  var CLS={'Doc Pending':'ls-doc','Logged In':'ls-log','Sanctioned':'ls-san','PF Paid':'ls-pf','Disbursed':'ls-dis','Pending Approval':'ls-pend','Scheduled':'ls-sch'};
+  var ALL=['ICICI Bank','Axis Bank','HDFC Credila','Punjab National Bank','Union Bank of India','IDFC FIRST Bank','YES Bank','Avanse','Tata Capital','Auxilo','Prodigy Finance','Combitz','Digit','Xotik'];
+  var LOGO={'ICICI Bank':'icici.svg','Axis Bank':'axis.svg','Punjab National Bank':'pnb.svg','Union Bank of India':'union.svg','IDFC FIRST Bank':'idfc.svg','YES Bank':'yes.svg','Tata Capital':'tata.jpg'};
+  function lg(n){ return LOGO[n]?'<img class="llogo" src="logos/'+LOGO[n]+'" alt="" />':'<span class="llogo mono">'+n.split(' ').slice(0,2).map(function(w){return w.charAt(0)}).join('').toUpperCase()+'</span>'; }
+  var SAN=65000;
+  function fresh(){return {
+    L:[
+      {n:'HDFC Credila',s:'Disbursed',rm:'Kunal Deshmukh',ph:'+91 98201 55432',t:[{a:25000,s:'Disbursed',d:'20/08/2026'},{a:20000,s:'Scheduled',d:''},{a:5000,s:'Disbursed',d:'25/08/2026'}]},
+      {n:'Avanse',s:'Closed',rm:'',ph:'',t:[]},
+      {n:'Auxilo',s:'Closed',rm:'',ph:'',t:[]},
+      {n:'Punjab National Bank',s:'Closed',rm:'',ph:'',t:[]}
+    ]};}
+  var S=fresh(), editing=null, tAdding=null, openMenu=null, openPill=null, showClosed=false, picking=false, tt=null;
+  function toast(m){ var e=$('#ltoast'); e.textContent=m; e.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){e.classList.remove('show')},4200); }
+  /* Once one lender reaches PF Paid or anything after it (Disbursed), every other application closes on its own. */
+  function setStatus(i,v){
+    var l=S.L[i]; l.s=v;
+    if(ST.indexOf(v)>=ST.indexOf('PF Paid')){
+      var closed=[];
+      S.L.forEach(function(o,k){ if(k!==i&&o.s!=='Closed'){ o.s='Closed'; closed.push(o.n); } });
+      if(closed.length) toast(closed.join(', ')+(closed.length>1?' were':' was')+' closed automatically because '+l.n+' is at '+v+'.');
+    }
+    dirty();
+  }
+  var $=function(x){return document.querySelector(x)};
+  var money=function(n){return '$'+n.toLocaleString('en-US')};
+  var ord=function(i){return ['1st','2nd','3rd'][i]||(i+1)+'th'};
+  function dirty(){ $('#dirty').classList.add('show'); }
+  var dots='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  var pen='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+
+  function stats(){
+    var dis=0; S.L.forEach(function(l){l.t.forEach(function(t){if(t.s==='Disbursed')dis+=t.a})});
+    var pend=0; S.L.forEach(function(l){l.t.forEach(function(t){if(t.s==='Pending Approval')pend+=t.a})});
+    var pct=Math.round(dis/SAN*100);
+    $('#lStats').innerHTML=
+      '<div class="ls"><small>Total sanctioned</small><b>'+money(SAN)+'</b></div>'+
+      '<div class="ls"><small>Total disbursed</small><b>'+money(dis)+'</b><div class="tr"><i style="width:'+pct+'%"></i></div></div>'+
+      '<div class="ls"><small>Pending approval</small><b>'+money(pend)+'</b></div>'+
+      '<div class="ls"><small>Remaining</small><b>'+money(Math.max(0,SAN-dis-pend))+'</b></div>';
+  }
+  function tranches(l,i){
+    var rows=l.t.map(function(t,k){
+      return '<div class="tr1"><b>'+ord(k)+'</b><span class="am">'+money(t.a)+'</span><span><span class="lp '+CLS[t.s]+'">'+t.s+'</span></span><span class="dt">'+(t.d?'Disbursed '+t.d:'')+'</span></div>';
+    }).join('');
+    var add=tAdding===i
+      ? '<div class="tform"><b>'+ord(l.t.length)+' tranche</b><input id="tAmt" type="number" min="0" placeholder="Amount (USD)" /><button class="lbtn dark" data-tsave="'+i+'">Submit for approval</button><button class="lbtn" data-tcancel>Cancel</button><span class="rmn">Remaining: '+money(Math.max(0,SAN-sumDis()))+'</span></div>'
+      : '<button class="addt" data-tadd="'+i+'">+ Add tranche</button>';
+    return '<div class="trw">'+(rows?'<h6>Disbursement tranches</h6><div class="trl">'+rows+'</div>':'')+add+'</div>';
+  }
+  function sumDis(){var d=0;S.L.forEach(function(l){l.t.forEach(function(t){if(t.s==='Disbursed'||t.s==='Pending Approval')d+=t.a})});return d}
+  function card(l,i){
+        var rm=editing===i
+      ? '<div class="rm"><input id="rmN" placeholder="Loan RM name" value="'+l.rm+'" /><input id="rmP" placeholder="Phone" value="'+l.ph+'" /><button class="lbtn dark" data-rmdone="'+i+'">Done</button></div>'
+      : '<div class="rm">'+(l.rm||l.ph?'Loan RM <b>'+(l.rm||'—')+'</b>'+(l.ph?'<span class="ph">· '+l.ph+'</span>':'')+'<button class="ed" data-rmedit="'+i+'" aria-label="Edit">'+pen+'</button>':'<button class="addrm" data-rmedit="'+i+'">+ Add loan RM contact</button>')+'</div>';
+    var menu='<div class="more"><button class="lp pillbtn actst '+CLS[l.s]+'" data-menu="'+i+'" aria-haspopup="menu" aria-expanded="'+(openMenu===i)+'">'+l.s+' <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="mm'+(openMenu===i?' open':'')+'" role="menu">'+
+      ST.map(function(x){return '<button data-set="'+i+'" data-v="'+x+'">'+(x===l.s?'✓ ':'')+x+'</button>'}).join('')+'</div></div>';
+    return '<div class="lc"><div class="top"><div class="lrow"><div class="lname">'+lg(l.n)+l.n+'</div>'+rm+'</div>'+
+      '<div class="lact">'+menu+'</div></div>'+
+      (l.s==='Disbursed'?tranches(l,i):'')+'</div>';
+  }
+  function draw(){
+    stats();
+    $('#lList').innerHTML=S.L.map(function(l,i){return l.s==='Closed'?'':card(l,i)}).join('');
+    var closed=S.L.map(function(l,i){return l.s==='Closed'?i:-1}).filter(function(i){return i>-1});
+    $('#lClosed').innerHTML=closed.length?'<div class="closed"><button data-toggle><span>🔒 Closed ('+closed.length+')</span><span>'+(showClosed?'▴':'▾')+'</span></button>'+
+      (showClosed?closed.map(function(i){return '<div class="cr"><div class="cn">'+lg(S.L[i].n)+S.L[i].n+'</div><div class="lact"><button class="lbtn" data-reopen="'+i+'">↺ Reopen</button></div></div>'}).join(''):'')+'</div>':'';
+    var have=S.L.map(function(l){return l.n}), rest=ALL.filter(function(n){return have.indexOf(n)<0});
+    var shut=S.L.filter(function(l){return l.s==='Closed'}).map(function(l){return l.n});
+    $('#lAdd').innerHTML='<button class="addl'+(picking?' open':'')+'" data-picking>+ Add lender</button><div class="lpicks'+(picking?' open':'')+'">'+
+      rest.map(function(n){return '<button class="chipl" data-addl="'+n+'">'+lg(n)+n+'</button>'}).join('')+
+      '<span class="oth"><input id="othN" placeholder="Other lender name" /><button data-other>Add</button></span></div>';
+    var f=$('#tAmt')||$('#rmN'); if(f&&!f.dataset.f){f.dataset.f=1;f.focus();}
+  }
+  document.addEventListener('click',function(ev){
+    if(getComputedStyle($('#loan')).display==='none') return;
+    var b=ev.target.closest('button');
+    if(!b||(b.dataset.menu===undefined&&b.dataset.pill===undefined&&!ev.target.closest('.mm'))){ if(openMenu!==null||openPill!==null){ if(!ev.target.closest('.more,.pillw')){openMenu=openPill=null;draw();} } if(!b) return; }
+    var d=b.dataset;
+    if(d.menu!==undefined){ openPill=null; openMenu=openMenu===+d.menu?null:+d.menu; draw(); return; }
+    if(d.pill!==undefined){ openMenu=null; openPill=openPill===+d.pill?null:+d.pill; draw(); return; }
+    if(d.next!==undefined){ setStatus(+d.next,ST[ST.indexOf(S.L[+d.next].s)+1]); draw(); return; }
+    if(d.set!==undefined){ openMenu=openPill=null; setStatus(+d.set,d.v); draw(); return; }
+    if(d.rmedit!==undefined){ editing=+d.rmedit; draw(); return; }
+    if(d.rmdone!==undefined){ var l=S.L[+d.rmdone]; l.rm=$('#rmN').value; l.ph=$('#rmP').value; editing=null; dirty(); draw(); return; }
+    if(d.tadd!==undefined){ tAdding=+d.tadd; draw(); return; }
+    if(d.tcancel!==undefined){ tAdding=null; draw(); return; }
+    if(d.tsave!==undefined){ var a=parseFloat($('#tAmt').value); if(!(a>0)) return; S.L[+d.tsave].t.push({a:a,s:'Pending Approval',d:''}); tAdding=null; dirty(); draw(); return; }
+    if(d.toggle!==undefined){ showClosed=!showClosed; draw(); return; }
+    if(d.reopen!==undefined){ S.L[+d.reopen].s='Doc Pending'; dirty(); draw(); return; }
+    if(d.picking!==undefined){ picking=!picking; draw(); return; }
+    if(d.reopenname!==undefined){ S.L.forEach(function(l){ if(l.n===d.reopenname) l.s='Doc Pending'; }); picking=false; dirty(); draw(); return; }
+    if(d.other!==undefined){ var nm=($('#othN').value||'').trim(); if(!nm||S.L.some(function(l){return l.n.toLowerCase()===nm.toLowerCase()})) return; S.L.push({n:nm,s:'Doc Pending',rm:'',ph:'',t:[]}); picking=false; dirty(); draw(); return; }
+    if(d.addl!==undefined){ S.L.push({n:d.addl,s:'Doc Pending',rm:'',ph:'',t:[]}); picking=false; dirty(); draw(); return; }
+  });
+  $('#dSave').addEventListener('click',function(){ $('#dirty').classList.remove('show'); });
+  $('#dDiscard').addEventListener('click',function(){ S=fresh(); editing=tAdding=openMenu=null; $('#dirty').classList.remove('show'); draw(); });
+  $('#lStage').addEventListener('change',dirty);
+  $('#lBack').addEventListener('click',function(){ $('#loan').style.display='none'; $('#prodView').style.display='block'; $('#dirty').classList.remove('show'); window.scrollTo(0,0); });
+  window.showLoan=function(){ $('#prodView').style.display='none'; $('#loan').style.display='block'; draw(); window.scrollTo(0,0); };
+})();
+</script>
+
+<script>
+(function(){
+  var STAGES=['Eligibility','Documents','Submitted','Approved','Completed'];
+  var items=[
+    {id:'edu',name:'Education Loan',lenders:[
+      {lender:'Prodigy Finance',amt:40000,status:'prog',stage:3},
+      {lender:'Auxilo',amt:25000,status:'prog',stage:2},
+      {lender:'HDFC Credila',amt:30000,status:'lost',stage:2},
+      {lender:'Avanse',amt:35000,status:'new',stage:1}
+    ]},
+    {id:'bank',name:'Bank Account',lenders:[{lender:'Chase',amt:null,status:'sold',stage:5}]},
+    {id:'cc',name:'Credit Card',lenders:[{lender:'Amex',amt:null,status:'prog',stage:2}]},
+    {id:'ins',name:'Insurance',lenders:[{lender:'Digit',amt:null,status:'new',stage:1}]},
+    {id:'esim',name:'eSIM',lenders:[]},
+    {id:'prep',name:'Test Prep',lenders:[{lender:'Magoosh',amt:null,status:'lost',stage:2}]}
+  ];
+  var extra=['Refinance','Test Voucher','Accommodation','Travel / Flights','Money Transfer'];
+  var filter='all', newest=null;
+  var $=function(s){return document.querySelector(s)};
+  var money=function(n){return n?'$'+n.toLocaleString('en-US'):'—'};
+
+  function pstatus(p){
+    var s=p.lenders.map(function(l){return l.status});
+    if(s.indexOf('sold')>-1) return 'sold';
+    if(s.some(function(x){return x==='prog'||x==='new'})) return 'prog';
+    if(s.length&&s.every(function(x){return x==='lost'})) return 'lost';
+    return 'idle';
+  }
+  function stats(){
+    var c={all:items.length,prog:0,sold:0,lost:0};
+    items.forEach(function(p){var s=pstatus(p); if(c[s]!==undefined) c[s]++;});
+    var defs=[['all','Opportunities'],['prog','Active'],['sold','Sold'],['lost','Lost']];
+    $('#stats').innerHTML=defs.map(function(d){return '<button class="stat s-'+d[0]+(filter===d[0]?' on':'')+'" data-f="'+d[0]+'"><b>'+c[d[0]]+'</b><span>'+d[1]+'</span></button>'}).join('');
+  }
+  function state(l){
+    if(l.status==='sold') return 'Sold';
+    if(l.status==='lost') return 'Lost';
+    return l.stage===0?'Not started':STAGES[l.stage-1];
+  }
+  var chev='<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+  function card(p){
+    if(p.id!=='edu'){
+      var s=pstatus(p), l=p.lenders[0];
+      var lab={prog:'In progress',sold:'Sold',lost:'Lost',idle:'Not started'}[s];
+      if(l&&l.status==='new') lab='New';
+      var st=l?(l.status==='sold'?'Completed':l.stage===0?'':STAGES[l.stage-1]):'';
+      return '<button class="card'+(p.id===newest?' enter':'')+'" data-id="'+p.id+'"><div class="name">'+p.name+'</div><div></div><div class="meta"><span class="pill p-'+(l&&l.status==='new'?'new':s)+'"><i></i>'+lab+'</span>'+(st?'<span>'+st+'</span>':'')+'</div>'+chev+'</button>';
+    }
+    var top=Math.max.apply(null,[0].concat(p.lenders.map(function(l){return l.amt||0})));
+    var ls=p.lenders.length?'<div class="lenders">'+p.lenders.map(function(l){
+      return '<span class="ln '+l.status+'"><i class="c-'+l.status+'"></i><b>'+l.lender+'</b><span>'+state(l)+'</span></span>';
+    }).join('')+'</div>':'<div class="none-l">No lender yet</div>';
+    return '<button class="card'+(p.id===newest?' enter':'')+'" data-id="'+p.id+'"><div class="name">'+p.name+'</div><div class="amt'+(top?'':' none')+'">'+money(top)+'</div>'+ls+chev+'</button>';
+  }
+  function draw(){
+    stats();
+    var vis=items.filter(function(p){return filter==='all'||pstatus(p)===filter});
+    $('#list').innerHTML=vis.length?vis.map(card).join(''):'<div class="noresult">Nothing here yet.</div>';
+    if(newest){ var el=$('.card.enter'); if(el) requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.remove('enter')})}); newest=null; }
+    var have=items.map(function(p){return p.name});
+    var rest=extra.filter(function(e){return have.indexOf(e)<0});
+    $('#picks').innerHTML=rest.length?rest.map(function(e){return '<button data-add="'+e+'">'+e+'</button>'}).join(''):'<span class="empty">All products added</span>';
+  }
+  document.addEventListener('click',function(ev){
+    var t=ev.target, c;
+    if((c=t.closest('[data-f]'))){ filter=c.getAttribute('data-f'); draw(); return; }
+    if((c=t.closest('[data-add]'))){
+      var id='x'+items.length; items.push({id:id,name:c.getAttribute('data-add'),lenders:[]}); filter='all'; newest=id;
+      $('#picks').classList.remove('open'); $('#addBtn').classList.remove('open'); draw(); return;
+    }
+    if(t.closest('#addBtn')){ $('#picks').classList.toggle('open'); $('#addBtn').classList.toggle('open'); }
+    if((c=t.closest('.card'))&&c.getAttribute('data-id')==='edu'&&window.showLoan){ window.showLoan(true); return; }
+    // Other cards would open their own application page (not part of this mock).
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

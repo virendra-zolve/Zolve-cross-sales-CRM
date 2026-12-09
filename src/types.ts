@@ -294,6 +294,8 @@ export interface EducationLoanProfile {
   lendersAppliedTo?: LenderName[];
   lenderStatusMap?: Partial<Record<LenderName, LenderStageStatus>>;
   /** Optional PF amount per lender (not required to move to the next step). */
+  /** Loan RM contact for each lender. */
+  lenderContacts?: Partial<Record<LenderName, { rmName?: string; phone?: string }>>;
   lenderPfAmounts?: Partial<Record<LenderName, string>>;
   /** Status a lender held before it was closed, restored when it is reopened. */
   lenderClosedFrom?: Partial<Record<LenderName, LenderStageStatus>>;

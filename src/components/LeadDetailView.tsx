@@ -57,7 +57,7 @@ export const LeadDetailView: React.FC<LeadDetailViewProps> = ({
   onOpenEducationLoan,
 }) => {
   const [draftLead, setDraftLead] = useState<StudentLead>(() => JSON.parse(JSON.stringify(lead)));
-  const [currentSection, setCurrentSection] = useState<MenuSection>('profile');
+  const [currentSection, setCurrentSection] = useState<MenuSection>('products');
   const [selectedProduct, setSelectedProduct] = useState<MasterProduct | null>(null);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [targetAssignee, setTargetAssignee] = useState<string>(lead.leadOwner || 'Vikas');
@@ -390,12 +390,12 @@ export const LeadDetailView: React.FC<LeadDetailViewProps> = ({
         <div className="w-48 bg-white border-r border-slate-200 overflow-y-auto flex flex-col">
           <div className="p-3 space-y-1">
             {[
+              { id: 'products' as MenuSection, label: 'Product Opportunities', icon: ShoppingBag },
               { id: 'profile' as MenuSection, label: 'Study Plan', icon: Users },
               { id: 'notes' as MenuSection, label: 'Notes & Activity', icon: FileText },
               { id: 'academic' as MenuSection, label: 'Academic Profile', icon: BookOpen },
               { id: 'assignments' as MenuSection, label: 'Assignment Logs', icon: LogIn },
               { id: 'documents' as MenuSection, label: 'Documents', icon: FileText },
-              { id: 'products' as MenuSection, label: 'Product Opportunities', icon: ShoppingBag },
             ].map(item => {
               const Icon = item.icon;
               const isActive = currentSection === item.id;
